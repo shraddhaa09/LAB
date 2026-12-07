@@ -1,0 +1,724 @@
+# Experiment 15: Implement Subnetting and Test IP Addressing Schemes Using Cisco Packet Tracer
+
+**Tool:** Cisco Packet Tracer
+
+## 1. Aim
+
+To implement subnetting and test different IP addressing schemes using
+Cisco Packet Tracer by dividing one network into smaller subnets,
+configuring devices and a router, and verifying communication within and
+between subnets.
+
+## 2. Theory
+
+### What is an IP address?
+
+An IP address is a logical address assigned to a device on a network. It
+identifies the device and helps route data to the correct destination.
+
+Example: `192.168.1.10`
+
+An IPv4 address contains 32 bits divided into four 8-bit octets.
+
+### What is a subnet mask?
+
+A subnet mask identifies the network portion and host portion of an IP
+address.
+
+  IP address       Subnet mask
+  ---------------- -----------------
+  `192.168.1.10`   `255.255.255.0`
+
+-   **Network portion:** Identifies the network.
+-   **Host portion:** Identifies a device within that network.
+
+### What is subnetting?
+
+Subnetting is the process of dividing one large network into smaller
+logical networks called subnets.
+
+For example, a college may use separate subnets for its computer
+laboratory, faculty, administration and library.
+
+**Benefits of subnetting:**
+
+1.  Better network management.
+2.  More efficient IP address allocation.
+3.  Smaller broadcast domains.
+4.  Better network organization.
+5.  Easier troubleshooting.
+
+## 3. Numerical: Calculate the subnets
+
+We will use the following example throughout the practical.
+
+**Given:**
+
+-   Original network: `192.168.1.0/24`
+-   Required number of subnets: `4`
+
+We need to divide the original network into four equal smaller subnets.
+
+### Step 1: Understand `/24`
+
+`192.168.1.0/24` means:
+
+-   IPv4 address length = 32 bits.
+-   Network bits = 24.
+-   Host bits = `32 - 24 = 8`.
+
+The original subnet mask is:
+
+``` text
+255.255.255.0
+```
+
+### Step 2: Calculate borrowed bits
+
+Formula:
+
+\[ 2\^s `\geq `{=tex}`\text{Required number of subnets}`{=tex} \]
+
+Here, `s` is the number of bits borrowed from the host portion.
+
+-   Borrow 1 bit: (2\^1 = 2) subnets.
+-   Borrow 2 bits: (2\^2 = 4) subnets.
+
+Therefore, borrow **2 bits**.
+
+### Step 3: Calculate the new prefix
+
+``` text
+Original prefix = /24
+Borrowed bits   =  2
+New prefix      = /26
+```
+
+### Step 4: Calculate the new subnet mask
+
+The new subnet mask is:
+
+``` text
+255.255.255.192
+```
+
+The last octet in binary is:
+
+``` text
+11000000
+```
+
+Convert it to decimal:
+
+\[ 128 + 64 = 192 \]
+
+Therefore, the new subnet mask is `255.255.255.192`.
+
+### Step 5: Calculate the block size
+
+Formula:
+
+\[ `\text{Block size}`{=tex} = 256 - `\text{subnet mask octet}`{=tex} \]
+
+\[ 256 - 192 = 64 \]
+
+Each subnet starts at an interval of 64 addresses.
+
+Network addresses:
+
+``` text
+192.168.1.0
+192.168.1.64
+192.168.1.128
+192.168.1.192
+```
+
+### Step 6: Calculate usable hosts
+
+After borrowing 2 bits, the remaining host bits are:
+
+\[ 8 - 2 = 6 \]
+
+Usable hosts per subnet:
+
+\[ 2\^6 - 2 = 64 - 2 = 62 \]
+
+We subtract 2 because the first address is the network address and the
+last address is the broadcast address.
+
+## 4. Final subnetting table
+
+  -----------------------------------------------------------------------------------------
+             Subnet Network address   First usable IP   Last usable IP    Broadcast address
+  ----------------- ----------------- ----------------- ----------------- -----------------
+                  1 `192.168.1.0`     `192.168.1.1`     `192.168.1.62`    `192.168.1.63`
+
+                  2 `192.168.1.64`    `192.168.1.65`    `192.168.1.126`   `192.168.1.127`
+
+                  3 `192.168.1.128`   `192.168.1.129`   `192.168.1.190`   `192.168.1.191`
+
+                  4 `192.168.1.192`   `192.168.1.193`   `192.168.1.254`   `192.168.1.255`
+  -----------------------------------------------------------------------------------------
+
+All four subnets use the subnet mask:
+
+``` text
+255.255.255.192
+```
+
+Remember:
+
+-   The network address identifies the subnet.
+-   Usable host addresses can be assigned to PCs and router interfaces.
+-   The broadcast address is used to reach all hosts in that subnet.
+
+## 5. Network topology in Cisco Packet Tracer
+
+We will implement **three of the four calculated subnets**. Each subnet
+contains:
+
+-   One switch.
+-   Two PCs.
+-   One router interface connecting that subnet to the router.
+
+### Components required
+
+  ------------------------------------------------------------------------
+  Component                                 Quantity Purpose
+  --------------------- ---------------------------- ---------------------
+  Router 2911                                      1 Connects different
+                                                     subnets
+
+  Switch 2960                                      3 Connects PCs within
+                                                     each subnet
+
+  PC                                               6 End devices
+
+  Copper                                           9 Connects PCs,
+  Straight-Through                                   switches and router
+  cable                                              
+  ------------------------------------------------------------------------
+
+A switch connects devices within the same LAN. A router allows devices
+belonging to different IP networks to communicate.
+
+### Topology layout
+
+``` text
+PC0 ----\
+         Switch0 -------- Router0 G0/0
+PC1 ----/
+
+PC2 ----\
+         Switch1 -------- Router0 G0/1
+PC3 ----/
+
+PC4 ----\
+         Switch2 -------- Router0 G0/2
+PC5 ----/
+```
+
+The 2911 router provides three Gigabit Ethernet interfaces for this
+topology. Interface names may vary slightly by Packet Tracer device
+model.
+
+## 6. Step-by-step Packet Tracer implementation
+
+### Step 1: Open Cisco Packet Tracer
+
+1.  Open Cisco Packet Tracer.
+2.  Click **File → New**.
+3.  Start with a blank workspace.
+
+### Step 2: Add the router
+
+1.  At the bottom-left, click **Network Devices**.
+2.  Select **Routers**.
+3.  Find the **2911 router**.
+4.  Drag it into the middle of the workspace.
+
+We use the 2911 because it provides three Gigabit Ethernet interfaces,
+allowing three subnets to connect directly.
+
+### Step 3: Add three switches
+
+1.  Click **Network Devices**.
+2.  Select **Switches**.
+3.  Select **2960**.
+4.  Drag three switches into the workspace.
+5.  Arrange them around the router.
+
+Suggested arrangement:
+
+-   Switch0 on the left.
+-   Switch1 on the right.
+-   Switch2 below the router.
+
+### Step 4: Add six PCs
+
+1.  Click **End Devices**.
+2.  Select **PC**.
+3.  Drag six PCs into the workspace.
+4.  Place two PCs near each switch.
+
+The workspace should contain:
+
+-   Router0
+-   Switch0, Switch1 and Switch2
+-   PC0, PC1, PC2, PC3, PC4 and PC5
+
+### Step 5: Connect the devices
+
+1.  Click **Connections**, represented by the lightning symbol.
+2.  Select **Copper Straight-Through**.
+3.  Connect the devices using the following table.
+
+  From      Port            To        Port
+  --------- --------------- --------- -------
+  PC0       FastEthernet0   Switch0   Fa0/1
+  PC1       FastEthernet0   Switch0   Fa0/2
+  Switch0   Gi0/1           Router0   G0/0
+  PC2       FastEthernet0   Switch1   Fa0/1
+  PC3       FastEthernet0   Switch1   Fa0/2
+  Switch1   Gi0/1           Router0   G0/1
+  PC4       FastEthernet0   Switch2   Fa0/1
+  PC5       FastEthernet0   Switch2   Fa0/2
+  Switch2   Gi0/1           Router0   G0/2
+
+**How to connect:**
+
+1.  Click the cable.
+2.  Click the first device and select its port.
+3.  Click the second device and select its port.
+
+Straight-through cable is the standard choice for PC-to-switch and
+switch-to-router connections in this practical. Wait for the link
+indicators to turn green; they may initially appear orange while the
+links initialize.
+
+## 7. Assign IP addresses to the PCs
+
+Assign IP addresses according to the subnetting calculation.
+
+### IP addressing table
+
+  Device   IP address        Subnet mask         Default gateway
+  -------- ----------------- ------------------- -----------------
+  PC0      `192.168.1.10`    `255.255.255.192`   `192.168.1.1`
+  PC1      `192.168.1.11`    `255.255.255.192`   `192.168.1.1`
+  PC2      `192.168.1.70`    `255.255.255.192`   `192.168.1.65`
+  PC3      `192.168.1.71`    `255.255.255.192`   `192.168.1.65`
+  PC4      `192.168.1.130`   `255.255.255.192`   `192.168.1.129`
+  PC5      `192.168.1.131`   `255.255.255.192`   `192.168.1.129`
+
+Each pair of PCs belongs to a different subnet.
+
+### How to configure PC0
+
+1.  Click **PC0**.
+2.  Open the **Desktop** tab.
+3.  Click **IP Configuration**.
+4.  Select **Static**.
+5.  Enter the following values:
+
+  Field             Value
+  ----------------- -------------------
+  IPv4 Address      `192.168.1.10`
+  Subnet Mask       `255.255.255.192`
+  Default Gateway   `192.168.1.1`
+
+Repeat the same procedure for the remaining PCs using the IP addressing
+table.
+
+### What is a default gateway?
+
+A default gateway is the router interface a PC uses to send packets to
+devices outside its local subnet.
+
+Example:
+
+-   PC0 belongs to `192.168.1.0/26`.
+-   PC2 belongs to `192.168.1.64/26`.
+-   They are in different subnets.
+-   PC0 sends traffic for PC2 to its default gateway, `192.168.1.1`.
+-   The router forwards the traffic to PC2's subnet.
+
+## 8. Configure the router
+
+We must assign one IP address to each router interface.
+
+### Step 1: Open router CLI
+
+1.  Click **Router0**.
+2.  Select the **CLI** tab.
+3.  If the initial configuration dialog appears, type `no` and press
+    Enter.
+4.  Press Enter if necessary to display the router prompt.
+
+### Step 2: Understand the router commands
+
+  Command                           Purpose
+  --------------------------------- ---------------------------------------
+  `enable`                          Enters privileged EXEC mode
+  `configure terminal`              Enters global configuration mode
+  `interface gigabitEthernet 0/0`   Selects interface G0/0
+  `ip address ...`                  Assigns an IP address and subnet mask
+  `no shutdown`                     Enables the interface
+  `exit`                            Leaves the current configuration mode
+  `end`                             Returns to privileged EXEC mode
+  `write memory`                    Saves the configuration
+
+### Step 3: Enter the router configuration
+
+Type these commands in the router CLI:
+
+``` text
+enable
+configure terminal
+
+interface gigabitEthernet 0/0
+ip address 192.168.1.1 255.255.255.192
+no shutdown
+exit
+
+interface gigabitEthernet 0/1
+ip address 192.168.1.65 255.255.255.192
+no shutdown
+exit
+
+interface gigabitEthernet 0/2
+ip address 192.168.1.129 255.255.255.192
+no shutdown
+exit
+
+end
+write memory
+```
+
+### Understand the configuration
+
+  Router interface   IP address           Connected subnet
+  ------------------ -------------------- --------------------
+  G0/0               `192.168.1.1/26`     `192.168.1.0/26`
+  G0/1               `192.168.1.65/26`    `192.168.1.64/26`
+  G0/2               `192.168.1.129/26`   `192.168.1.128/26`
+
+`no shutdown` enables an interface that may be administratively
+disabled.
+
+### Step 4: Verify router interfaces
+
+Enter:
+
+``` text
+show ip interface brief
+```
+
+Expected output should show the three configured interfaces with their
+correct IP addresses and status `up` and protocol `up`, once the
+physical links are active.
+
+Example:
+
+``` text
+Interface       IP-Address       Status      Protocol
+Gig0/0          192.168.1.1      up          up
+Gig0/1          192.168.1.65     up          up
+Gig0/2          192.168.1.129    up          up
+```
+
+## 9. Test IP addressing and connectivity
+
+### Test 1: Communication within the same subnet
+
+From PC0:
+
+1.  Click PC0.
+2.  Open **Desktop → Command Prompt**.
+3.  Enter:
+
+``` text
+ping 192.168.1.11
+```
+
+**Expected result:** Successful replies from PC1.
+
+**Reason:** Both PCs belong to `192.168.1.0/26`, so they communicate
+through Switch0 without routing through another subnet.
+
+### Test 2: Communication between different subnets
+
+From PC0, enter:
+
+``` text
+ping 192.168.1.70
+```
+
+**Expected result:** Successful replies from PC2.
+
+**Reason:** PC0 and PC2 belong to different subnets. The router forwards
+packets between their networks.
+
+### Test 3: Test communication with another subnet
+
+From PC4, enter:
+
+``` text
+ping 192.168.1.10
+```
+
+**Expected result:** Successful replies from PC0.
+
+### Test 4: Test router gateways
+
+Run these commands from the respective PCs:
+
+From PC0:
+
+``` text
+ping 192.168.1.1
+```
+
+From PC2:
+
+``` text
+ping 192.168.1.65
+```
+
+From PC4:
+
+``` text
+ping 192.168.1.129
+```
+
+**Expected result:** All three gateway tests should succeed.
+
+### Test 5: Check PC IP configuration
+
+On any PC, enter:
+
+``` text
+ipconfig
+```
+
+It displays the configured IP address, subnet mask and default gateway.
+
+### Test 6: Check the router routing table
+
+On Router0, enter:
+
+``` text
+show ip route
+```
+
+The routing table should contain these directly connected networks:
+
+``` text
+192.168.1.0/26
+192.168.1.64/26
+192.168.1.128/26
+```
+
+These routes are automatically present because all three networks are
+directly connected to the router. Static routes or RIP are not required
+for this topology.
+
+## 10. Negative testing: Incorrect default gateway
+
+A good practical also checks what happens when the IP configuration is
+incorrect.
+
+1.  Click PC0.
+2.  Open **Desktop → IP Configuration**.
+3.  Change the default gateway from `192.168.1.1` to `192.168.1.100`.
+4.  Open Command Prompt.
+5.  Enter:
+
+``` text
+ping 192.168.1.70
+```
+
+**Expected result:** The ping should fail because PC0 has an incorrect
+gateway for reaching another subnet.
+
+Now enter:
+
+``` text
+ping 192.168.1.11
+```
+
+**Expected result:** The ping should still succeed because PC0 and PC1
+are in the same subnet and can communicate directly without the default
+gateway.
+
+Restore PC0's correct default gateway after the test:
+
+``` text
+192.168.1.1
+```
+
+This demonstrates that a wrong default gateway affects communication
+with other networks, but normally does not affect communication within
+the local subnet.
+
+## 11. Observe packet movement using Simulation Mode
+
+Packet Tracer can show how packets move through the network.
+
+1.  Click **Simulation** at the bottom-right.
+2.  Select **Add Simple PDU**, represented by an envelope.
+3.  Click PC0 as the source.
+4.  Click PC2 as the destination.
+5.  Click **Auto Capture / Play**.
+
+Observe the packet movement:
+
+1.  PC0 identifies that PC2 is in a different subnet.
+2.  PC0 sends the packet to its default gateway.
+3.  Switch0 forwards the frame to Router0.
+4.  Router0 routes the packet through G0/1.
+5.  Switch1 forwards the frame to PC2.
+6.  PC2 receives the packet and sends a reply.
+
+This demonstrates communication between two different subnets.
+
+## 12. Important commands for the practical
+
+  Command                     Where to run it     Purpose
+  --------------------------- ------------------- --------------------------------
+  `ipconfig`                  PC Command Prompt   Checks IP configuration
+  `ping IP`                   PC Command Prompt   Tests connectivity
+  `tracert IP`                PC Command Prompt   Traces the packet route
+  `arp -a`                    PC Command Prompt   Displays the ARP table
+  `show ip interface brief`   Router CLI          Checks router interfaces
+  `show ip route`             Router CLI          Displays the routing table
+  `show running-config`       Router CLI          Displays current configuration
+  `write memory`              Router CLI          Saves configuration
+
+## 13. Common errors and solutions
+
+  -----------------------------------------------------------------------
+  Problem                 Possible reason         Solution
+  ----------------------- ----------------------- -----------------------
+  Ping fails between      Incorrect IP address or Check both PCs'
+  same-subnet PCs         subnet mask             addresses and masks
+
+  Ping fails between      Incorrect default       Set the correct gateway
+  different subnets       gateway or router       and verify router
+                          configuration           interfaces
+
+  Router interface is     Interface is            Enter `no shutdown` on
+  down                    administratively        the interface
+                          disabled                
+
+  Link remains red        Wrong cable, port or    Check cable and port
+                          interface state         connections
+
+  Ping to gateway fails   Incorrect router        Verify router
+                          interface IP or         configuration and
+                          physical link           cabling
+
+  One PC cannot           Incorrect subnet mask   Check the addressing
+  communicate             or duplicate IP         table and ensure each
+                                                  IP is unique
+  -----------------------------------------------------------------------
+
+## 14. Viva questions and answers
+
+**Q1. What is subnetting?**
+
+Subnetting is the process of dividing a large network into smaller
+networks.
+
+**Q2. Why is subnetting required?**
+
+It improves network management and uses IP addresses more efficiently.
+
+**Q3. What is a subnet mask?**
+
+A subnet mask identifies the network and host portions of an IP address.
+
+**Q4. What does `/26` mean?**
+
+It means 26 bits are used for the network portion and 6 bits are used
+for the host portion.
+
+**Q5. What is the subnet mask of `/26`?**
+
+`255.255.255.192`
+
+**Q6. How many subnets can we create by borrowing 2 bits?**
+
+\[ 2\^2 = 4 \]
+
+**Q7. How many usable hosts are available in each `/26` subnet?**
+
+\[ 2\^6 - 2 = 62 \]
+
+**Q8. What is a broadcast address?**
+
+It is the address used to send data to all hosts in a particular subnet.
+
+**Q9. What is a default gateway?**
+
+It is the router address used to communicate with devices outside the
+local subnet.
+
+**Q10. Can two different subnets communicate using only a Layer 2
+switch?**
+
+Normally, no. They need a Layer 3 device, such as a router, to route
+between the subnets.
+
+**Q11. What is the difference between a switch and a router?**
+
+A switch connects devices within a LAN, while a router connects
+different networks.
+
+**Q12. Why do we use `no shutdown`?**
+
+To enable a router interface.
+
+**Q13. What is block size?**
+
+It is the interval between consecutive subnet network addresses.
+
+**Q14. Why do we subtract 2 when calculating usable hosts?**
+
+Because the network address and broadcast address cannot normally be
+assigned to individual hosts in a conventional IPv4 subnet.
+
+## 15. Result
+
+Subnetting was implemented in Cisco Packet Tracer by dividing the
+original `192.168.1.0/24` network into four `/26` subnets. Three of
+these subnets were implemented using switches, PCs and a router. IP
+addresses and subnet masks were assigned, router interfaces were
+configured, and communication within and across different subnets was
+tested using the ping command.
+
+------------------------------------------------------------------------
+
+## Practical verification checklist
+
+-   [ ] Four `/26` subnets calculated correctly.
+-   [ ] Three switches and six PCs added.
+-   [ ] PCs connected to the correct switches.
+-   [ ] Switches connected to the correct router interfaces.
+-   [ ] Every PC has a unique valid host IP address.
+-   [ ] Every PC has the correct subnet mask.
+-   [ ] Every PC has the correct default gateway.
+-   [ ] Router interfaces have the correct IP addresses.
+-   [ ] Router interfaces show `up/up`.
+-   [ ] Same-subnet ping succeeds.
+-   [ ] Inter-subnet ping succeeds.
+-   [ ] Incorrect-gateway negative test behaves as expected.
+-   [ ] Correct gateway restored after negative testing.
+-   [ ] Router configuration saved.
+
+## Important clarification
+
+The numerical calculation creates four `/26` subnets, but this topology
+uses only the first three. The fourth subnet, `192.168.1.192/26`, is
+calculated and shown in the subnetting table but is not connected in
+this implementation.

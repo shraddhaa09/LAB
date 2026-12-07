@@ -1,2 +1,0 @@
-Hello, this is my UDP file transfer experiment.
-Computer Networks Lab.
