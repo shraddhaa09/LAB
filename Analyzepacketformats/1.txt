@@ -1,0 +1,585 @@
+# Experiment 14 --- Wireshark Packet Analysis
+
+**Aim:** Capture network traffic and identify Ethernet, IP, TCP and UDP
+header fields on wired and Wi-Fi networks.
+
+**Main tool:** Wireshark\
+**Optional tool:** Fiddler (only for HTTP/HTTPS request and response
+details)
+
+------------------------------------------------------------------------
+
+## 1. What you are doing
+
+You will make two computers exchange data and watch that data in
+Wireshark.
+
+-   **PC 1:** sends requests.
+-   **PC 2:** receives requests and, for the TCP test, runs a small web
+    server.
+-   **Wireshark:** captures and displays packets.
+
+A packet may contain several layers:
+
+`Ethernet → IP → TCP/UDP → Application data`
+
+Remember:
+
+  --------------------------------------------------------------------------
+  Protocol                Simple meaning          What to look for
+  ----------------------- ----------------------- --------------------------
+  Ethernet                Local network delivery  Source and destination
+                                                  MAC, Type
+
+  IPv4                    Device addressing       Source IP, destination IP,
+                                                  TTL, Protocol
+
+  TCP                     Reliable, ordered       Ports,
+                          delivery                sequence/acknowledgement
+                                                  numbers, flags
+
+  UDP                     Connectionless delivery Ports, length, checksum
+  --------------------------------------------------------------------------
+
+> **Important:** Use your actual IP addresses. The addresses below are
+> examples only.
+
+## 2. Before starting
+
+### What you need
+
+-   Two computers (PC 1 and PC 2).
+-   Wireshark installed on PC 1.
+-   Both computers connected to the same local network.
+-   For the TCP test, Python installed on PC 2.
+
+### Install Wireshark
+
+1.  Open the official Wireshark website:
+    https://www.wireshark.org/download.html
+2.  Download the Windows installer.
+3.  Run the installer and keep the default options.
+4.  If the installer asks to install **Npcap**, allow it. Npcap lets
+    Wireshark capture network traffic.
+5.  Open Wireshark.
+
+You can do the experiment on a network you own or have permission to
+test.
+
+## 3. Find both computers' IP addresses
+
+Do this on **both PC 1 and PC 2**.
+
+1.  Press `Windows + R`.
+2.  Type `cmd` and press Enter.
+3.  Run:
+
+``` cmd
+ipconfig
+```
+
+4.  Find the active adapter:
+    -   For cable: **Ethernet adapter**
+    -   For wireless: **Wireless LAN adapter Wi-Fi**
+5.  Write down the **IPv4 Address**.
+
+Example:
+
+  Computer          Example IP
+  ----------------- ----------------
+  PC 1 (sender)     `192.168.1.10`
+  PC 2 (receiver)   `192.168.1.20`
+
+Your numbers will probably be different. In the commands below, replace
+`192.168.1.20` with PC 2's real IPv4 address.
+
+### Check that the computers can communicate
+
+On PC 1, run:
+
+``` cmd
+ping 192.168.1.20
+```
+
+**What should happen:** You may see `Reply from ...`. This means PC 2 is
+responding.
+
+If it says `Request timed out`, check that both computers are on the
+same network and that the IP address is correct. A firewall may block
+ping, so a failed ping does not always mean the whole network is
+disconnected.
+
+------------------------------------------------------------------------
+
+# PART A --- WIRED NETWORK
+
+## 4. Connect the computers by cable
+
+1.  Connect PC 1 and PC 2 to the same Ethernet switch/router using
+    Ethernet cables.
+2.  Check that the Ethernet adapter is connected.
+3.  Run `ipconfig` again on both computers.
+4.  Note the Ethernet IPv4 addresses.
+5.  Test with `ping` as shown above.
+
+## 5. Start a wired capture in Wireshark
+
+On **PC 1**:
+
+1.  Open Wireshark.
+2.  On the start screen, find the interface list.
+3.  Double-click **Ethernet** (the one showing network activity).
+4.  Packet capture starts. You should see packet rows appearing.
+5.  Keep Wireshark open while you generate traffic.
+
+**Which interface?** Choose Ethernet because this part uses the cable.
+Do not choose Wi-Fi or Loopback.
+
+## 6. Generate the three types of traffic
+
+Keep the Wireshark capture running. Perform these tests from PC 1.
+
+### Test 1 --- ICMP and IP packets (using ping)
+
+On PC 1, open Command Prompt and run:
+
+``` cmd
+ping 192.168.1.20
+```
+
+Replace the example IP with PC 2's IP.
+
+**What it does:** PC 1 sends ICMP Echo Requests to PC 2. PC 2 may send
+Echo Replies.
+
+**In Wireshark:** 1. Click the display-filter bar at the top. 2. Type
+`icmp`. 3. Press Enter. 4. Click a packet row. 5. In the middle **Packet
+Details** panel, expand **Internet Protocol Version 4**. 6. Find Source
+Address, Destination Address, TTL and Protocol.
+
+### Test 2 --- TCP packets (using a small Python web server)
+
+First, on **PC 2**:
+
+1.  Open Command Prompt.
+2.  Move to a folder you can access, if needed. For example:
+
+``` cmd
+cd Desktop
+```
+
+3.  Start the server:
+
+``` cmd
+python -m http.server 8000
+```
+
+Leave this Command Prompt window open. The server is now listening on
+port `8000`.
+
+Now, on **PC 1**:
+
+1.  Open a browser.
+2.  Enter this address, replacing the IP with PC 2's real IP:
+
+``` text
+http://192.168.1.20:8000
+```
+
+3.  Press Enter. You should see a simple page showing files in the
+    server's folder.
+
+**What it does:** The browser connects to PC 2 using TCP. The server
+sends an HTTP response.
+
+**In Wireshark:** 1. Enter this display filter:
+
+``` text
+tcp.port == 8000
+```
+
+2.  Press Enter.
+3.  Select a packet.
+4.  Expand **Transmission Control Protocol**.
+5.  Observe Source Port, Destination Port, Sequence Number,
+    Acknowledgment Number and Flags.
+6.  Look for `SYN`, `ACK` and `FIN` flags. The initial connection
+    normally shows the three-way handshake: `SYN → SYN, ACK → ACK`.
+
+**When finished:** Return to PC 2's server window and press `Ctrl + C`
+to stop the server.
+
+### Test 3 --- UDP packets (using DNS lookup)
+
+On PC 1, open Command Prompt and run:
+
+``` cmd
+nslookup example.com
+```
+
+**What it does:** Your computer asks a DNS server to find the IP address
+for `example.com`. DNS commonly uses UDP port 53.
+
+**In Wireshark:** 1. Enter this display filter:
+
+``` text
+udp.port == 53
+```
+
+2.  Press Enter.
+3.  Select a DNS packet.
+4.  Expand **User Datagram Protocol**.
+5.  Observe Source Port, Destination Port, Length and Checksum.
+6.  If you see DNS details, expand **Domain Name System** to view the
+    query.
+
+> DNS can sometimes use TCP instead of UDP. If no packet appears, try
+> `dns` as the filter and run `nslookup example.com` again.
+
+## 7. Stop and save the wired capture
+
+1.  Return to Wireshark.
+2.  Click the red square **Stop** button.
+3.  Click **File → Save As**.
+4.  Save the file as:
+
+`Wired_Network.pcapng`
+
+Keep this file. You can open it again later in Wireshark.
+
+------------------------------------------------------------------------
+
+# PART B --- ANALYZE THE PACKETS
+
+## 8. Understand the Wireshark screen
+
+When you select a packet, Wireshark shows three main areas:
+
+  Area                        What it shows
+  --------------------------- -----------------------------------------
+  Top --- Packet List         All captured packets
+  Middle --- Packet Details   Expandable protocol headers and fields
+  Bottom --- Packet Bytes     Raw packet data in hexadecimal and text
+
+**Main action:** Select a row at the top, then expand the protocol names
+in the middle panel.
+
+## 9. What to inspect for each protocol
+
+### A. Ethernet
+
+1.  Select a packet that contains Ethernet.
+2.  In Packet Details, expand **Ethernet II**.
+3.  Note:
+    -   Destination: receiver's MAC address.
+    -   Source: sender's MAC address.
+    -   Type: identifies the next protocol (often IPv4).
+
+### B. IPv4
+
+1.  Expand **Internet Protocol Version 4**.
+2.  Note:
+    -   Source Address: sender's IP.
+    -   Destination Address: receiver's IP.
+    -   Time to Live (TTL): limits how many router hops the packet can
+        pass through.
+    -   Protocol: `6` means TCP, `17` means UDP, `1` means ICMP.
+    -   Header Length and Total Length.
+
+### C. TCP
+
+1.  Apply `tcp` in the display-filter bar.
+2.  Select a packet.
+3.  Expand **Transmission Control Protocol**.
+4.  Note:
+    -   Source Port and Destination Port.
+    -   Sequence Number and Acknowledgment Number.
+    -   Flags such as SYN, ACK and FIN.
+    -   Window Size and Checksum.
+
+For the Python server test, the destination port is usually `8000`.
+
+### D. UDP
+
+1.  Apply `udp` in the display-filter bar.
+2.  Select a packet.
+3.  Expand **User Datagram Protocol**.
+4.  Note:
+    -   Source Port.
+    -   Destination Port (commonly `53` for DNS).
+    -   Length.
+    -   Checksum.
+
+## 10. Useful Wireshark filters
+
+Type a filter in the top filter bar and press Enter.
+
+  Filter                      Shows
+  --------------------------- -----------------------------
+  `eth`                       Ethernet packets
+  `ip`                        IPv4 packets
+  `tcp`                       TCP packets
+  `udp`                       UDP packets
+  `icmp`                      Ping packets
+  `dns`                       DNS packets
+  `tcp.port == 8000`          TCP packets using port 8000
+  `udp.port == 53`            UDP packets using port 53
+  `ip.addr == 192.168.1.20`   Packets involving PC 2's IP
+
+Replace the example IP with PC 2's real IP.
+
+**To remove a filter:** Click the `X` at the right of the filter bar or
+clear the text, then press Enter.
+
+------------------------------------------------------------------------
+
+# PART C --- WIRELESS NETWORK
+
+## 11. Connect using Wi-Fi
+
+1.  Disconnect the Ethernet cable if you want to ensure Wi-Fi is being
+    used.
+2.  Connect both PC 1 and PC 2 to the same Wi-Fi network.
+3.  On both computers, open Command Prompt and run:
+
+``` cmd
+ipconfig
+```
+
+4.  Under **Wireless LAN adapter Wi-Fi**, note the IPv4 addresses.
+5.  From PC 1, test PC 2:
+
+``` cmd
+ping PC2_WIFI_IP
+```
+
+Replace `PC2_WIFI_IP` with the actual address, for example
+`192.168.1.20`.
+
+## 12. Capture Wi-Fi traffic
+
+1.  Open Wireshark on PC 1.
+2.  Select the **Wi-Fi** interface (not Ethernet or Loopback).
+3.  Double-click Wi-Fi to start capturing.
+4.  Repeat the ping, Python HTTP server and DNS tests from Part A.
+5.  Stop the capture.
+6.  Choose **File → Save As**.
+7.  Save it as:
+
+`Wireless_Network.pcapng`
+
+8.  Use the same filters and packet inspection steps from Parts A and B.
+
+**Wi-Fi limitation:** A normal Windows Wi-Fi capture usually shows
+traffic handled by your own computer's Wi-Fi interface. It may not show
+every wireless frame exchanged by other devices. Capturing raw 802.11
+frames may need compatible hardware and monitor-mode support. This is
+not required for the basic IP/TCP/UDP analysis described here.
+
+**Important:** Ethernet II and Wi-Fi (IEEE 802.11) frames are different
+link-layer formats. Wi-Fi captures may show an Ethernet-like view
+depending on the adapter and driver.
+
+------------------------------------------------------------------------
+
+## 13. Wired vs wireless comparison
+
+  -----------------------------------------------------------------------
+  Point                   Wired                   Wireless
+  ----------------------- ----------------------- -----------------------
+  Connection              Ethernet cable          Radio waves
+
+  Wireshark interface     Ethernet                Wi-Fi
+
+  Link-layer format       Ethernet                IEEE 802.11
+
+  IP, TCP and UDP         Supported               Supported
+
+  Mobility                Limited by cable        Allows movement
+
+  Connection quality      Usually more consistent Can be affected by
+                                                  signal and interference
+  -----------------------------------------------------------------------
+
+------------------------------------------------------------------------
+
+## 14. Fiddler --- optional only
+
+Fiddler is **not a replacement for Wireshark** in this experiment. Use
+it only if you also want to inspect HTTP/HTTPS requests and responses.
+
+1.  Open Fiddler.
+2.  Start capturing.
+3.  Open a browser and visit the PC 2 Python server address.
+4.  Select the captured session.
+5.  Open **Inspectors**.
+6.  View request headers, response headers and body.
+7.  Stop capturing.
+
+HTTPS decryption may require a Fiddler certificate. Only enable it on
+your own test machine if needed. Wireshark remains the main tool for
+Ethernet, IP, TCP and UDP headers.
+
+------------------------------------------------------------------------
+
+## 15. Troubleshooting
+
+  -----------------------------------------------------------------------
+  Problem                             Try this
+  ----------------------------------- -----------------------------------
+  No packets appear                   Check that you selected the active
+                                      interface and started capture.
+
+  Ping does not reply                 Check both IP addresses and network
+                                      connection. A firewall may block
+                                      ping.
+
+  TCP packets do not appear           Make sure the Python server is
+                                      running on PC 2 and visit the
+                                      correct PC 2 IP and port.
+
+  UDP/DNS packets do not appear       Run `nslookup example.com` again;
+                                      try the `dns` filter.
+
+  Only Loopback appears               Stop capture and select Ethernet or
+                                      Wi-Fi.
+
+  Wi-Fi capture looks incomplete      This can be an adapter/driver
+                                      limitation; analyze the traffic
+                                      visible on your own Wi-Fi
+                                      interface.
+
+  `python` is not recognized          Install Python, reopen Command
+                                      Prompt, and try
+                                      `py -m http.server 8000`.
+  -----------------------------------------------------------------------
+
+------------------------------------------------------------------------
+
+## 16. Observation table --- fill this using YOUR capture
+
+Do not copy the example values as actual results. Select packets in
+Wireshark and write down the values you really see.
+
+  Protocol / test   Field                   Value from your capture
+  ----------------- ----------------------- -------------------------
+  Ethernet          Source MAC              
+  Ethernet          Destination MAC         
+  Ethernet          Type                    
+  IPv4              Source IP               
+  IPv4              Destination IP          
+  IPv4              TTL                     
+  IPv4              Protocol                
+  TCP (HTTP test)   Source Port             
+  TCP (HTTP test)   Destination Port        
+  TCP (HTTP test)   Flags                   
+  TCP (HTTP test)   Sequence / ACK number   
+  UDP (DNS test)    Source Port             
+  UDP (DNS test)    Destination Port        
+  UDP (DNS test)    Length                  
+  UDP (DNS test)    Checksum                
+
+### Example only --- TCP HTTP test
+
+If PC 1 is `192.168.1.10` and PC 2 is `192.168.1.20`, a browser request
+may show:
+
+  Field                  Illustrative value
+  ---------------------- --------------------------
+  Source IP              `192.168.1.10`
+  Destination IP         `192.168.1.20`
+  Source Port            A temporary/dynamic port
+  Destination Port       `8000`
+  Transport protocol     TCP
+  Application protocol   HTTP
+
+Your actual addresses and source port may be different.
+
+------------------------------------------------------------------------
+
+## 17. Final practical checklist
+
+Tick each item after completing it.
+
+-   [ ] Found PC 1 and PC 2 IP addresses using `ipconfig`.
+-   [ ] Checked connectivity using `ping`.
+-   [ ] Captured wired traffic using the Ethernet interface.
+-   [ ] Generated TCP traffic using the Python server on port 8000.
+-   [ ] Generated DNS/UDP traffic using `nslookup`.
+-   [ ] Inspected Ethernet II, IPv4, TCP and UDP fields.
+-   [ ] Saved `Wired_Network.pcapng`.
+-   [ ] Repeated the tests using Wi-Fi.
+-   [ ] Saved `Wireless_Network.pcapng`.
+-   [ ] Filled the observation table using actual packet values.
+
+## 18. Short viva revision
+
+**1. What is Wireshark?**\
+A tool used to capture and analyze network packets.
+
+**2. What is a MAC address?**\
+A link-layer address used to identify a network interface on a local
+network.
+
+**3. What is an IP address?**\
+A logical address used to identify devices and route packets.
+
+**4. MAC vs IP address?**\
+MAC is used for local link delivery; IP is used for logical addressing
+and routing.
+
+**5. TCP vs UDP?**\
+TCP provides reliable, ordered delivery. UDP is connectionless and does
+not guarantee delivery.
+
+**6. What is a port number?**\
+A number used to identify an application or service using TCP or UDP.
+
+**7. Ethernet II header size?**\
+14 bytes.
+
+**8. Minimum IPv4 header size?**\
+20 bytes.
+
+**9. Minimum TCP header size?**\
+20 bytes.
+
+**10. UDP header size?**\
+8 bytes.
+
+**11. What is TTL?**\
+A value that limits how many router hops an IP packet can pass through.
+
+**12. What is the TCP three-way handshake?**\
+Connection setup using SYN, SYN-ACK and ACK.
+
+**13. Does UDP use a three-way handshake?**\
+No.
+
+**14. What is a Wireshark display filter?**\
+A rule that shows only packets matching a condition, such as `tcp` or
+`udp`.
+
+**15. Wireshark vs Fiddler?**\
+Wireshark analyzes network packets and protocol headers. Fiddler mainly
+inspects HTTP/HTTPS requests and responses.
+
+**16. What is peer-to-peer communication?**\
+Two computers communicating directly over a network.
+
+**17. What is encapsulation?**\
+Adding protocol headers (and sometimes trailers) as data moves through
+network layers.
+
+------------------------------------------------------------------------
+
+## 19. Result
+
+Ethernet, IPv4, TCP and UDP packet formats were captured and analyzed
+using Wireshark over wired and wireless network connections. Source and
+destination addresses, port numbers, protocol fields, flags, lengths and
+other header information were observed.
+
+**Most important for the practical exam:** Be ready to select a packet,
+expand Ethernet II, IPv4, TCP or UDP, and explain at least three fields
+from each.

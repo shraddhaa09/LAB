@@ -1,0 +1,638 @@
+# Experiment 16: DNS Lookup Program (IP Address ↔ Domain Name)
+
+## Easy step-by-step practical guide
+
+## 1. Aim
+
+Write a Java program that: - Converts a domain name into its IP address
+(**Forward DNS lookup**). - Converts an IPv4 address into a hostname, if
+a reverse DNS record exists (**Reverse DNS lookup**).
+
+We will use Java's built-in `InetAddress` class. No extra library is
+needed.
+
+## 2. What you need
+
+-   A computer with Java JDK installed.
+-   Command Prompt or terminal.
+-   Internet connection for public DNS lookups.
+-   Wireshark (optional, only if you want to observe DNS packets).
+
+## 3. Understand DNS in simple words
+
+DNS means **Domain Name System**. It works like a phone book for the
+internet.
+
+You remember a website name such as `google.com`. Computers communicate
+using IP addresses. DNS helps find the IP address for that name.
+
+There are two lookup types:
+
+  -----------------------------------------------------------------------
+  Lookup                  Meaning                 Example
+  ----------------------- ----------------------- -----------------------
+  Forward lookup          Domain name → IP        `google.com` → IP
+                          address                 address
+
+  Reverse lookup          IP address → hostname,  `8.8.8.8` →
+                          if a PTR record exists  `dns.google`
+  -----------------------------------------------------------------------
+
+Important DNS records: - **A record:** maps a domain name to an IPv4
+address. - **AAAA record:** maps a domain name to an IPv6 address. -
+**PTR record:** maps an IP address to a hostname.
+
+A reverse lookup may not return a hostname. Not every IP address has a
+PTR record, and the returned hostname may not be the original domain
+name.
+
+## 4. Create the project folder
+
+1.  Open File Explorer.
+2.  Go to a location where you can easily find your practical files.
+3.  Create a folder named `Experiment16_DNS`.
+4.  Open the folder.
+
+Your folder will contain this file after the next step:
+
+``` text
+Experiment16_DNS/
+    DNSLookup.java
+```
+
+## 5. Create the Java file
+
+1.  Open Notepad or your preferred code editor.
+2.  Copy the complete program below.
+3.  Select **File → Save As**.
+4.  Open the `Experiment16_DNS` folder.
+5.  Enter the file name as `DNSLookup.java`.
+6.  If using Notepad, set **Save as type** to **All Files**.
+7.  Click **Save**.
+
+### Complete Java program
+
+``` java
+import java.net.InetAddress;
+import java.net.UnknownHostException;
+import java.util.Scanner;
+
+public class DNSLookup {
+
+    // Check whether the given input is a valid IPv4 address.
+    static boolean isValidIPv4(String ip) {
+        String[] parts = ip.split("\\.", -1);
+
+        if (parts.length != 4) {
+            return false;
+        }
+
+        for (String part : parts) {
+            if (part.isEmpty()) {
+                return false;
+            }
+
+            // Every part must contain only digits.
+            for (int i = 0; i < part.length(); i++) {
+                if (!Character.isDigit(part.charAt(i))) {
+                    return false;
+                }
+            }
+
+            try {
+                int number = Integer.parseInt(part);
+
+                if (number < 0 || number > 255) {
+                    return false;
+                }
+            } catch (NumberFormatException e) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    // Basic validation of a domain name or hostname.
+    static boolean isValidDomain(String domain) {
+        if (domain.isEmpty() || domain.length() > 253) {
+            return false;
+        }
+
+        // Remove an optional final dot from a fully qualified name.
+        if (domain.endsWith(".")) {
+            domain = domain.substring(0, domain.length() - 1);
+        }
+
+        if (domain.isEmpty()) {
+            return false;
+        }
+
+        String[] labels = domain.split("\\.", -1);
+
+        for (String label : labels) {
+            if (label.isEmpty() || label.length() > 63) {
+                return false;
+            }
+
+            if (!Character.isLetterOrDigit(label.charAt(0))
+                    || !Character.isLetterOrDigit(label.charAt(label.length() - 1))) {
+                return false;
+            }
+
+            for (int i = 0; i < label.length(); i++) {
+                char ch = label.charAt(i);
+
+                if (!Character.isLetterOrDigit(ch) && ch != '-') {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    // Forward lookup: Domain name to IP address.
+    static void forwardLookup(String domain) {
+        if (!isValidDomain(domain)) {
+            System.out.println("Invalid domain name!");
+            return;
+        }
+
+        try {
+            InetAddress[] addresses = InetAddress.getAllByName(domain);
+
+            System.out.println("\nDomain: " + domain);
+            System.out.println("IP Addresses:");
+
+            for (InetAddress address : addresses) {
+                System.out.println(address.getHostAddress());
+            }
+
+        } catch (UnknownHostException e) {
+            System.out.println("DNS lookup failed. Domain not found.");
+        }
+    }
+
+    // Reverse lookup: IP address to domain name.
+    static void reverseLookup(String ip) {
+        if (!isValidIPv4(ip)) {
+            System.out.println("Invalid IPv4 address!");
+            return;
+        }
+
+        try {
+            InetAddress address = InetAddress.getByName(ip);
+            String hostName = address.getCanonicalHostName();
+
+            System.out.println("\nIP Address: " + ip);
+
+            // If no PTR record is available, Java may return the IP itself.
+            if (hostName.equals(address.getHostAddress())) {
+                System.out.println("No reverse DNS record found.");
+            } else {
+                System.out.println("Domain Name: " + hostName);
+            }
+
+        } catch (UnknownHostException e) {
+            System.out.println("Reverse DNS lookup failed.");
+        }
+    }
+
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+
+        while (true) {
+            System.out.println("\n===== DNS LOOKUP =====");
+            System.out.println("1. Domain Name to IP Address");
+            System.out.println("2. IP Address to Domain Name");
+            System.out.println("3. Exit");
+            System.out.print("Enter your choice: ");
+
+            String choice = scanner.nextLine().trim();
+
+            switch (choice) {
+                case "1":
+                    System.out.print("Enter domain name: ");
+                    String domain = scanner.nextLine().trim();
+                    forwardLookup(domain);
+                    break;
+
+                case "2":
+                    System.out.print("Enter IPv4 address: ");
+                    String ip = scanner.nextLine().trim();
+                    reverseLookup(ip);
+                    break;
+
+                case "3":
+                    System.out.println("Program ended.");
+                    scanner.close();
+                    return;
+
+                default:
+                    System.out.println("Invalid choice! Enter 1, 2 or 3.");
+            }
+        }
+    }
+}
+```
+
+## 6. Compile and run the program
+
+### Step 1: Open Command Prompt
+
+1.  Press the **Windows key**.
+2.  Type `cmd`.
+3.  Open **Command Prompt**.
+
+### Step 2: Go to your project folder
+
+Type `cd`, followed by the full path of your folder.
+
+Example:
+
+``` bat
+cd Desktop\Experiment16_DNS
+```
+
+If your folder is somewhere else, use its actual path.
+
+### Step 3: Compile the program
+
+Run:
+
+``` bat
+javac DNSLookup.java
+```
+
+-   If there are no error messages, compilation was successful.
+-   Java creates a file named `DNSLookup.class` in the same folder.
+-   If `javac` is not recognized, install the Java JDK and check that
+    its `bin` folder is added to PATH.
+
+### Step 4: Run the program
+
+Run:
+
+``` bat
+java DNSLookup
+```
+
+You should see this menu:
+
+``` text
+===== DNS LOOKUP =====
+1. Domain Name to IP Address
+2. IP Address to Domain Name
+3. Exit
+Enter your choice:
+```
+
+## 7. Perform the practical tests
+
+### Test 1: Forward DNS lookup
+
+1.  At the menu, enter `1`.
+2.  When asked for the domain, enter `google.com`.
+3.  Press Enter.
+
+Example output:
+
+``` text
+Domain: google.com
+IP Addresses:
+142.250.x.x
+```
+
+The actual IP address can be different. A domain may return more than
+one IP address.
+
+### Test 2: Localhost lookup
+
+1.  Enter `1`.
+2.  Enter `localhost`.
+
+Expected result: the program displays a loopback IP address, commonly
+`127.0.0.1`.
+
+### Test 3: Reverse DNS lookup
+
+1.  Enter `2`.
+2.  Enter `8.8.8.8`.
+
+Example output, if the PTR record is available:
+
+``` text
+IP Address: 8.8.8.8
+Domain Name: dns.google
+```
+
+The result depends on the reverse DNS record and your computer's
+name-resolution system.
+
+### Test 4: Invalid IP address
+
+1.  Enter `2`.
+2.  Enter `192.168.1.300`.
+
+Expected output:
+
+``` text
+Invalid IPv4 address!
+```
+
+Why? Each IPv4 part must be between 0 and 255.
+
+### Test 5: Incomplete IP address
+
+1.  Enter `2`.
+2.  Enter `192.168.1`.
+
+Expected output:
+
+``` text
+Invalid IPv4 address!
+```
+
+Why? An IPv4 address must contain four number parts separated by dots.
+
+### Test 6: Invalid domain
+
+1.  Enter `1`.
+2.  Enter `hello@@com`.
+
+Expected output:
+
+``` text
+Invalid domain name!
+```
+
+### Test 7: Domain that does not exist
+
+1.  Enter `1`.
+2.  Enter `abcxyz.invalid`.
+
+Expected output:
+
+``` text
+DNS lookup failed. Domain not found.
+```
+
+### Test 8: Empty input
+
+Choose option `1` or `2`, then press Enter without typing anything.
+
+Expected result: the program rejects the empty input and displays an
+invalid-input message.
+
+### Test 9: Invalid menu choice
+
+At the menu, enter `5`.
+
+Expected output:
+
+``` text
+Invalid choice! Enter 1, 2 or 3.
+```
+
+### Test 10: Exit
+
+At the menu, enter `3`.
+
+Expected output:
+
+``` text
+Program ended.
+```
+
+## 8. Understand the important Java code
+
+  -----------------------------------------------------------------------
+  Java code                           Simple meaning
+  ----------------------------------- -----------------------------------
+  `InetAddress`                       Java class used for IP address and
+                                      hostname lookup
+
+  `getAllByName(domain)`              Finds all IP addresses returned for
+                                      a domain
+
+  `getByName(ip)`                     Creates an address object from an
+                                      IP address
+
+  `getCanonicalHostName()`            Attempts to find the hostname for
+                                      an IP address
+
+  `getHostAddress()`                  Gives the numerical IP address
+
+  `UnknownHostException`              Handles a lookup that Java cannot
+                                      resolve
+
+  `isValidIPv4()`                     Checks the format and range of an
+                                      IPv4 address
+
+  `isValidDomain()`                   Performs basic domain-name
+                                      validation
+
+  `Scanner`                           Reads the user's menu choice and
+                                      input
+  -----------------------------------------------------------------------
+
+### How does the lookup work?
+
+**Forward lookup:**
+
+``` text
+User enters google.com
+        ↓
+Java InetAddress
+        ↓
+Computer's name-resolution system
+        ↓
+IP address or addresses are returned
+```
+
+**Reverse lookup:**
+
+``` text
+User enters 8.8.8.8
+        ↓
+Java requests reverse name resolution
+        ↓
+PTR record is checked
+        ↓
+Hostname is returned, if one is available
+```
+
+Java uses the computer's configured name-resolution system. It may use
+local host-file entries or cached results before asking a DNS server.
+
+## 9. Observe DNS packets in Wireshark (optional)
+
+This step helps you see DNS requests and replies on the network.
+
+### Step 1: Open Wireshark
+
+1.  Start Wireshark.
+2.  Find the active **Wi-Fi** or **Ethernet** interface.
+3.  Double-click that interface to start capturing packets.
+
+### Step 2: Generate a DNS request
+
+1.  Keep Wireshark capturing.
+2.  Open Command Prompt.
+3.  Run your Java program:
+
+``` bat
+java DNSLookup
+```
+
+4.  Select option `1`.
+5.  Enter a domain name such as `google.com`.
+
+### Step 3: Filter DNS packets
+
+1.  Return to Wireshark.
+2.  Click the display-filter bar at the top.
+3.  Type:
+
+``` text
+dns
+```
+
+4.  Press Enter.
+
+### Step 4: Inspect a DNS packet
+
+1.  Click a DNS packet in the packet list.
+2.  In the packet details panel, expand **Domain Name System**.
+3.  Look for:
+    -   Query name, such as `google.com`.
+    -   Query type, such as A or AAAA.
+    -   DNS response.
+    -   Resolved IP address, if a response is present.
+
+For reverse lookup of `8.8.8.8`, the reverse DNS name is:
+
+``` text
+8.8.8.8.in-addr.arpa
+```
+
+**Important:** You may not see a new DNS packet every time. Your
+computer may already have the answer in its cache. To try again on
+Windows, run:
+
+``` bat
+ipconfig /flushdns
+```
+
+Then repeat the lookup. A cached result or local host-file entry can
+still affect what appears in a capture.
+
+## 10. Troubleshooting
+
+  -----------------------------------------------------------------------
+  Problem                             What to do
+  ----------------------------------- -----------------------------------
+  `javac` is not recognized           Install Java JDK and check the PATH
+                                      setting
+
+  `java` is not recognized            Check that Java is installed and
+                                      its `bin` folder is in PATH
+
+  `file not found: DNSLookup.java`    Check that Command Prompt is in the
+                                      correct folder
+
+  DNS lookup failed                   Check the domain spelling and
+                                      internet/DNS connection
+
+  Reverse lookup says no record       The IP may not have a PTR record;
+                                      this does not mean the IP is
+                                      invalid
+
+  No DNS packet appears in Wireshark  Try another domain or run
+                                      `ipconfig /flushdns`, then repeat
+                                      the lookup
+
+  Program shows invalid IP            Enter four numeric parts, each from
+                                      0 to 255
+  -----------------------------------------------------------------------
+
+## 11. Observation table
+
+Fill this table using the results from your own computer.
+
+  Test                  Input              Expected observation
+  --------------------- ------------------ -----------------------------------
+  Forward lookup        `google.com`       One or more IP addresses
+  Localhost             `localhost`        Loopback IP address
+  Reverse lookup        `8.8.8.8`          `dns.google`, if PTR is available
+  Invalid IP            `192.168.1.300`    Invalid IPv4 message
+  Incomplete IP         `192.168.1`        Invalid IPv4 message
+  Invalid domain        `hello@@com`       Invalid domain message
+  Non-existing domain   `abcxyz.invalid`   DNS lookup failure
+  Empty input           No input           Input rejected
+  Invalid menu          `5`                Invalid choice message
+  Exit                  `3`                Program ends
+
+Write down the actual IP address or hostname you receive. Do not copy a
+sample IP address as your actual result.
+
+## 12. Final checklist
+
+-   [ ] Created `Experiment16_DNS` folder.
+-   [ ] Saved the code as `DNSLookup.java`.
+-   [ ] Compiled using `javac DNSLookup.java`.
+-   [ ] Ran using `java DNSLookup`.
+-   [ ] Tested forward lookup.
+-   [ ] Tested reverse lookup.
+-   [ ] Tested invalid inputs.
+-   [ ] Tested the exit option.
+-   [ ] Observed DNS packets in Wireshark, if required.
+-   [ ] Recorded the actual outputs.
+
+## 13. Viva questions and answers
+
+**Q1. What is DNS?**\
+DNS stands for Domain Name System. It translates domain names into IP
+addresses.
+
+**Q2. What is forward DNS lookup?**\
+It converts a domain name into an IP address.
+
+**Q3. What is reverse DNS lookup?**\
+It finds a hostname for an IP address, if a reverse DNS record exists.
+
+**Q4. What is a PTR record?**\
+A PTR record maps an IP address to a hostname.
+
+**Q5. What is an A record?**\
+An A record maps a domain name to an IPv4 address.
+
+**Q6. What is an AAAA record?**\
+An AAAA record maps a domain name to an IPv6 address.
+
+**Q7. Which port does DNS commonly use?**\
+DNS commonly uses UDP port 53. It can also use TCP port 53.
+
+**Q8. Why is DNS needed?**\
+It lets people use website names instead of remembering IP addresses.
+
+**Q9. Which Java class is used in this program?**\
+`InetAddress`.
+
+**Q10. What is `UnknownHostException`?**\
+It is an exception used when Java cannot resolve a hostname or address.
+
+**Q11. Does every IP address have a domain name?**\
+No. An IP address may not have a reverse DNS record.
+
+**Q12. Is a domain name the same as a URL?**\
+No. A domain name identifies a host. A URL identifies a resource and may
+include a protocol, path, and query.
+
+## 14. Result
+
+A Java DNS lookup program was implemented using the `InetAddress` class.
+Forward lookup was used to obtain IP addresses from domain names, and
+reverse lookup was used to obtain hostnames from IPv4 addresses when PTR
+records were available.

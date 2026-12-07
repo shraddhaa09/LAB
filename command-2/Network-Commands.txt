@@ -1,0 +1,249 @@
+COMPUTER NETWORKS LAB
+EXPERIMENT 2 - SMALL NETWORK SETUP AND NETWORKING COMMANDS
+
+IMPORTANT
+This experiment does not require a C++ or Java source file. It is a practical
+configuration experiment. Save this document as README.txt in:
+CN-Lab/Experiment-02-Network-Commands/
+
+AIM
+To create small wired and wireless networks using 2-4 computers, configure
+IP addresses, test connectivity, practise networking commands, and configure
+switches and routers using Cisco Packet Tracer.
+
+PART A - WIRED NETWORK
+
+TOPOLOGY
+PC0 ---- Switch (2960) ---- PC1
+
+Use Connections > Copper Straight-Through:
+PC0 FastEthernet0 -> Switch FastEthernet0/1
+PC1 FastEthernet0 -> Switch FastEthernet0/2
+
+PC IP CONFIGURATION
+PC0: IP 192.168.1.10
+     Mask 255.255.255.0
+     Gateway blank for same-subnet test
+
+PC1: IP 192.168.1.20
+     Mask 255.255.255.0
+     Gateway blank for same-subnet test
+
+In Packet Tracer, click each PC > Desktop > IP Configuration > Static.
+
+TEST
+On PC0: Desktop > Command Prompt
+ping 192.168.1.20
+
+Expected: replies; Sent=4, Received=4, Lost=0.
+
+PART A - WIRELESS NETWORK
+
+Place two laptops and an Access Point.
+Configure the AP wireless SSID as CN_LAB_WIFI and enable WPA2-PSK
+if supported. Connect each laptop using Desktop > PC Wireless.
+Use unique addresses:
+Laptop0: 192.168.1.30 / 255.255.255.0
+Laptop1: 192.168.1.40 / 255.255.255.0
+Test from Laptop0: ping 192.168.1.40
+
+If a laptop has no wireless interface, check its Physical tab and install
+a compatible wireless module with the device powered off.
+
+ETHERNET CABLE - T568B
+Pin 1 White-orange
+Pin 2 Orange
+Pin 3 White-green
+Pin 4 Blue
+Pin 5 White-blue
+Pin 6 Green
+Pin 7 White-brown
+Pin 8 Brown
+
+For a straight-through cable, use the same wiring standard at both ends.
+Crimp with an RJ45 crimping tool and verify with a cable tester.
+
+WINDOWS NETWORKING COMMANDS
+Open Command Prompt: Win+R > cmd > Enter.
+
+1. ipconfig
+   Shows basic IP configuration.
+   ipconfig /all
+   Shows detailed adapter information, MAC, gateway and DNS.
+   ipconfig /release
+   Releases a DHCP address.
+   ipconfig /renew
+   Requests a DHCP address.
+   ipconfig /flushdns
+   Clears the DNS resolver cache.
+
+2. ping 192.168.1.20
+   Tests reachability using ICMP.
+   ping -n 5 192.168.1.20
+   Sends five requests.
+   ping -t 192.168.1.20
+   Sends continuously; stop with Ctrl+C.
+
+3. pathping google.com
+   Combines route tracing and packet-loss statistics. It can take time.
+
+4. arp -a
+   Displays the IPv4-to-MAC address cache.
+   arp -d 192.168.1.20
+   Deletes that cache entry (may require elevated permissions).
+
+5. netstat
+   Displays network connections.
+   netstat -ano
+   Displays connections/listening ports with numeric addresses and PIDs.
+   tasklist /FI "PID eq 1234"
+   Replace 1234 with a PID from netstat.
+
+6. nbtstat -n
+   Displays local NetBIOS names.
+   nbtstat -c
+   Displays NetBIOS name cache.
+   nbtstat -A 192.168.1.20
+   Queries a remote NetBIOS table. NetBIOS may be disabled on modern PCs.
+
+7. nslookup google.com
+   Resolves a domain using DNS.
+   nslookup 8.8.8.8
+   Attempts a reverse lookup.
+   nslookup google.com 8.8.8.8
+   Uses the specified DNS server.
+
+8. route print
+   Displays the routing table.
+   route print -4
+   Displays IPv4 routes.
+   Example only, use only if the gateway is real and reachable:
+   route add 192.168.2.0 mask 255.255.255.0 192.168.1.1
+   route delete 192.168.2.0
+
+9. tracert google.com
+   Windows route-tracing command.
+   Linux commonly uses: traceroute google.com
+
+10. nmap --version
+    Checks whether Nmap is installed.
+    nmap 192.168.1.10
+    Scans your own lab host.
+    nmap 192.168.1.0/24
+    Scans your authorised lab subnet.
+    Install from https://nmap.org/download.html
+    Only scan systems/networks for which you have permission.
+
+PART B - SWITCH CONFIGURATION (PACKET TRACER)
+
+Place one 2960 switch and two PCs. Connect PC0 to Fa0/1 and PC1 to Fa0/2.
+Open Switch > CLI. If the initial configuration dialog appears, answer no.
+
+enable
+configure terminal
+hostname CN-SWITCH
+enable secret class123
+banner motd #Unauthorized access is prohibited#
+
+vlan 10
+name STUDENT
+exit
+vlan 20
+name STAFF
+exit
+
+interface fastEthernet 0/1
+switchport mode access
+switchport access vlan 10
+no shutdown
+exit
+
+interface fastEthernet 0/2
+switchport mode access
+switchport access vlan 20
+no shutdown
+exit
+
+end
+show vlan brief
+show interfaces status
+show mac address-table
+copy running-config startup-config
+
+Note: Fa0/1 is assigned to VLAN 10; Fa0/2 is assigned to VLAN 20.
+Devices in separate VLANs need Layer 3 routing to communicate.
+
+PART B - ROUTER CONFIGURATION (TWO DIFFERENT LANs)
+
+Topology:
+PC0 -- Switch0 -- Router G0/0
+PC1 -- Switch1 -- Router G0/1
+
+PC0: 192.168.1.10 /24, gateway 192.168.1.1
+PC1: 192.168.2.10 /24, gateway 192.168.2.1
+
+Router CLI:
+enable
+configure terminal
+hostname CN-ROUTER
+
+interface gigabitEthernet 0/0
+ip address 192.168.1.1 255.255.255.0
+no shutdown
+exit
+
+interface gigabitEthernet 0/1
+ip address 192.168.2.1 255.255.255.0
+no shutdown
+exit
+
+end
+show ip interface brief
+show ip route
+copy running-config startup-config
+
+Test from PC0:
+ping 192.168.2.10
+
+If the router model uses different interface names, check the available
+interfaces with: show ip interface brief
+
+VERIFICATION COMMANDS
+show running-config       Current configuration
+show startup-config       Saved configuration
+show vlan brief           VLAN and port assignments
+show interfaces status   Port status
+show mac address-table    Learned MAC addresses
+show ip interface brief   Router interface status and IPs
+show ip route             Routing table
+show version              Device and IOS information
+
+TEST CASES
+1. Correct unique IPs, same /24 subnet: ping should succeed.
+2. Ping an unused IP: no reply expected.
+3. Different subnets without router: ping should fail.
+4. Different subnets with correct router interfaces and gateways: ping should succeed.
+5. Duplicate IP addresses: conflict or unreliable connectivity.
+6. Disconnect a cable: affected link and ping should fail.
+7. Correct Wi-Fi SSID and password: laptop should connect.
+8. Wrong Wi-Fi password: connection should fail.
+9. Put PCs in VLAN 10 and VLAN 20: no inter-VLAN communication without Layer 3 routing.
+10. Wrong default gateway: remote-network communication should fail.
+11. ipconfig /all: verify IP, mask, gateway, DNS and MAC.
+12. arp -a after local ping: check learned IP-to-MAC mapping.
+13. nslookup a valid domain: DNS answer should be returned.
+14. tracert a reachable destination: observe responding hops.
+15. netstat -ano: inspect connections, listening ports and PIDs.
+
+TROUBLESHOOTING CHECKLIST
+- Check cable type and port connection.
+- Wait for switch link indicators to turn green.
+- Check that interfaces are enabled (no shutdown).
+- Check IP address and subnet mask on both computers.
+- Check for duplicate IP addresses.
+- Check default gateway when communicating across subnets.
+- Check VLAN membership.
+- Check Wi-Fi SSID, password and wireless interface.
+- Remember that a firewall may block ping even when other services work.
+
+END OF EXPERIMENT 2
