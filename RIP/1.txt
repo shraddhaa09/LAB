@@ -1,0 +1,775 @@
+# Experiment 9: Dynamic Routing Deployment via RIP
+
+We will implement **dynamic routing using RIP (Routing Information Protocol)** in Cisco Packet Tracer.
+
+We will connect three routers, configure their IP addresses, enable RIP, advertise networks, verify routing tables, and test communication between PCs on different networks.
+
+This experiment is similar to OSPF, but the routing protocol and configuration commands are different.
+
+**Cisco Packet Tracer Practical**
+
+## 1. Aim
+
+To configure dynamic routing using the Routing Information Protocol (RIP) in Cisco Packet Tracer and verify communication between different networks.
+
+## 2. Theory
+
+### What is routing?
+
+Routing is the process of forwarding data packets from one network to another through routers.
+
+For example, suppose we have three networks:
+
+- Network A: `192.168.1.0/24`
+- Network B: `192.168.2.0/24`
+- Network C: `192.168.3.0/24`
+
+A PC in Network A cannot directly communicate with a PC in Network C using only a switch. A router is needed to forward packets between these networks.
+
+### What is dynamic routing?
+
+Dynamic routing allows routers to automatically learn routes to other networks by exchanging routing information.
+
+Instead of manually configuring every destination route, we configure a routing protocol.
+
+Examples:
+
+- RIP
+- OSPF
+- EIGRP
+
+### What is RIP?
+
+RIP stands for **Routing Information Protocol**.
+
+It is a distance-vector dynamic routing protocol.
+
+It uses the number of routers (hops) a packet must pass through to reach a destination as its routing metric.
+
+### Important characteristics of RIP
+
+| Feature | Description |
+|---|---|
+| Protocol type | Distance Vector |
+| Routing metric | Hop count |
+| Maximum usable hop count | 15 |
+| Hop count 16 | Destination considered unreachable |
+| Default update interval | 30 seconds |
+| Administrative distance | 120 |
+| RIP versions | RIPv1 and RIPv2 |
+
+**What is hop count?**
+
+Hop count is the number of routers a packet passes through to reach its destination.
+
+For example:
+
+```text
+R0 → R1 → R2
+```
+
+From R0 to the network behind R2, the route has a hop count of 2.
+
+**Why is RIP limited to 15 hops?**
+
+RIP was designed for relatively small networks. A hop count of 16 represents an unreachable network.
+
+### What is RIPv1 vs RIPv2?
+
+| RIPv1 | RIPv2 |
+|---|---|
+| Classful routing | Classless routing |
+| Does not send subnet masks in routing updates | Sends subnet masks |
+| Does not support VLSM | Supports VLSM |
+| Broadcast updates | Multicast updates to 224.0.0.9 |
+| Less flexible | More flexible |
+
+We will use **RIPv2** in this experiment because it supports subnet masks and modern IP addressing schemes.
+
+## 3. Understand the Topology
+
+We will create a network containing:
+
+- 3 routers
+- 3 switches
+- 3 PCs
+
+Each router connects to one LAN and to the other two routers.
+
+### Topology
+
+```text
+ PC0              PC1              PC2
+  |                |                |
+ SW0              SW1              SW2
+  |                |                |
+ R0 -------------- R1
+  \                /
+   \              /
+       R2
+```
+
+The routers form a triangle to provide multiple paths between networks.
+
+## 4. Components Required
+
+| Component | Quantity | Purpose |
+|---|---:|---|
+| Router 2911 | 3 | Performs routing |
+| Switch 2960 | 3 | Connects PCs to routers |
+| PC | 3 | End devices |
+| Copper Straight-Through | 6 | PC/switch/router LAN connections |
+| Copper Cross-Over | 3 | Router-to-router connections |
+
+We will use the same physical topology as the OSPF experiment so that you can focus on the differences between the two routing protocols.
+
+## 5. IP Addressing Scheme
+
+We need six networks:
+
+- Three LAN networks.
+- Three router-to-router networks.
+
+### A. LAN Addressing
+
+| Device | Interface | IP Address | Subnet Mask |
+|---|---|---|---|
+| R0 | G0/0 | 192.168.1.1 | 255.255.255.0 |
+| PC0 | FastEthernet0 | 192.168.1.10 | 255.255.255.0 |
+| R1 | G0/0 | 192.168.2.1 | 255.255.255.0 |
+| PC1 | FastEthernet0 | 192.168.2.10 | 255.255.255.0 |
+| R2 | G0/0 | 192.168.3.1 | 255.255.255.0 |
+| PC2 | FastEthernet0 | 192.168.3.10 | 255.255.255.0 |
+
+### B. Router-to-Router Addressing
+
+We will use `/30` subnets for point-to-point connections.
+
+**Subnet mask:**
+
+`255.255.255.252`
+
+| Connection | Router Interface | IP Address |
+|---|---|---|
+| R0 ↔ R1 | R0 G0/1 | 10.0.0.1 |
+| R0 ↔ R1 | R1 G0/1 | 10.0.0.2 |
+| R1 ↔ R2 | R1 G0/2 | 10.0.0.5 |
+| R1 ↔ R2 | R2 G0/1 | 10.0.0.6 |
+| R2 ↔ R0 | R2 G0/2 | 10.0.0.9 |
+| R2 ↔ R0 | R0 G0/2 | 10.0.0.10 |
+
+### C. Default Gateway Addressing
+
+| PC | Default Gateway |
+|---|---|
+| PC0 | 192.168.1.1 |
+| PC1 | 192.168.2.1 |
+| PC2 | 192.168.3.1 |
+
+## 6. Build the Topology in Cisco Packet Tracer
+
+### Step 1: Open Packet Tracer
+
+1. Open Cisco Packet Tracer.
+2. Click **File → New**.
+3. You will see a blank workspace.
+
+### Step 2: Add Three Routers
+
+1. Click **Network Devices**.
+2. Select **Routers**.
+3. Select **2911**.
+4. Drag three routers into the workspace.
+5. Arrange them in a triangle.
+
+For easy identification, use:
+
+- Router0 = R0
+- Router1 = R1
+- Router2 = R2
+
+### Step 3: Add Three Switches
+
+1. Click **Network Devices**.
+2. Select **Switches**.
+3. Select **2960**.
+4. Drag three switches into the workspace.
+5. Place one below each router.
+
+### Step 4: Add Three PCs
+
+1. Click **End Devices**.
+2. Select **PC**.
+3. Drag three PCs into the workspace.
+4. Place one below each switch.
+
+### Step 5: Connect PCs, Switches and Routers
+
+Select **Connections → Copper Straight-Through**.
+
+Connect:
+
+| From | To |
+|---|---|
+| PC0 FastEthernet0 | SW0 Fa0/1 |
+| SW0 Fa0/2 | R0 G0/0 |
+| PC1 FastEthernet0 | SW1 Fa0/1 |
+| SW1 Fa0/2 | R1 G0/0 |
+| PC2 FastEthernet0 | SW2 Fa0/1 |
+| SW2 Fa0/2 | R2 G0/0 |
+
+### Step 6: Connect Routers
+
+Select **Connections → Copper Cross-Over**.
+
+Connect:
+
+| From | To |
+|---|---|
+| R0 G0/1 | R1 G0/1 |
+| R1 G0/2 | R2 G0/1 |
+| R2 G0/2 | R0 G0/2 |
+
+Make sure the routers form a complete triangle.
+
+## 7. Configure IP Addresses on PCs
+
+We must assign an IP address, subnet mask and default gateway to each PC.
+
+### Configure PC0
+
+1. Click PC0.
+2. Select **Desktop**.
+3. Open **IP Configuration**.
+4. Select **Static**.
+5. Enter:
+
+| Field | Value |
+|---|---|
+| IP Address | 192.168.1.10 |
+| Subnet Mask | 255.255.255.0 |
+| Default Gateway | 192.168.1.1 |
+
+### Configure PC1
+
+| Field | Value |
+|---|---|
+| IP Address | 192.168.2.10 |
+| Subnet Mask | 255.255.255.0 |
+| Default Gateway | 192.168.2.1 |
+
+### Configure PC2
+
+| Field | Value |
+|---|---|
+| IP Address | 192.168.3.10 |
+| Subnet Mask | 255.255.255.0 |
+| Default Gateway | 192.168.3.1 |
+
+**Why do we need a default gateway?**
+
+A PC uses its default gateway to send packets to networks outside its own LAN.
+
+## 8. Configure Router Interfaces
+
+Before configuring RIP, we must configure the router interfaces.
+
+### A. Configure R0
+
+Click R0 → CLI.
+
+If the initial configuration dialog appears, type `no` and press Enter.
+
+Enter:
+
+```cisco
+enable
+configure terminal
+
+interface gigabitEthernet 0/0
+ip address 192.168.1.1 255.255.255.0
+no shutdown
+exit
+
+interface gigabitEthernet 0/1
+ip address 10.0.0.1 255.255.255.252
+no shutdown
+exit
+
+interface gigabitEthernet 0/2
+ip address 10.0.0.10 255.255.255.252
+no shutdown
+exit
+
+end
+write memory
+```
+
+### B. Configure R1
+
+Click R1 → CLI.
+
+```cisco
+enable
+configure terminal
+
+interface gigabitEthernet 0/0
+ip address 192.168.2.1 255.255.255.0
+no shutdown
+exit
+
+interface gigabitEthernet 0/1
+ip address 10.0.0.2 255.255.255.252
+no shutdown
+exit
+
+interface gigabitEthernet 0/2
+ip address 10.0.0.5 255.255.255.252
+no shutdown
+exit
+
+end
+write memory
+```
+
+### C. Configure R2
+
+Click R2 → CLI.
+
+```cisco
+enable
+configure terminal
+
+interface gigabitEthernet 0/0
+ip address 192.168.3.1 255.255.255.0
+no shutdown
+exit
+
+interface gigabitEthernet 0/1
+ip address 10.0.0.6 255.255.255.252
+no shutdown
+exit
+
+interface gigabitEthernet 0/2
+ip address 10.0.0.9 255.255.255.252
+no shutdown
+exit
+
+end
+write memory
+```
+
+### Verify Router Interfaces
+
+On each router, enter:
+
+```cisco
+show ip interface brief
+```
+
+All configured interfaces should show:
+
+- Status: `up`
+- Protocol: `up`
+
+If any interface is down, check the cable, interface configuration and `no shutdown` command.
+
+## 9. Configure Dynamic Routing Using RIPv2
+
+**Main experiment step**
+
+Now we enable RIP on all three routers.
+
+### First Understand the RIP Commands
+
+| Command | Purpose |
+|---|---|
+| `router rip` | Starts the RIP routing process |
+| `version 2` | Enables RIPv2 |
+| `no auto-summary` | Disables automatic classful summarization |
+| `network` | Enables RIP on interfaces belonging to the specified major network |
+| `end` | Exits configuration mode |
+| `write memory` | Saves configuration |
+
+**Important:** RIP's `network` command uses the major classful network address, not an OSPF-style address and wildcard mask.
+
+For example, for an interface with IP `10.0.0.1`, we enter:
+
+```cisco
+network 10.0.0.0
+```
+
+For an interface with IP `192.168.1.1`, we enter:
+
+```cisco
+network 192.168.1.0
+```
+
+### A. Configure RIP on R0
+
+Click R0 → CLI.
+
+Enter:
+
+```cisco
+enable
+configure terminal
+
+router rip
+version 2
+no auto-summary
+
+network 192.168.1.0
+network 10.0.0.0
+
+end
+write memory
+```
+
+**Explanation:**
+
+- `router rip` starts RIP.
+- `version 2` selects RIPv2.
+- `no auto-summary` prevents automatic classful summarization.
+- `network 192.168.1.0` enables RIP on R0's LAN interface.
+- `network 10.0.0.0` enables RIP on both router-to-router interfaces belonging to the 10.0.0.0 major network.
+
+### B. Configure RIP on R1
+
+Click R1 → CLI.
+
+```cisco
+enable
+configure terminal
+
+router rip
+version 2
+no auto-summary
+
+network 192.168.2.0
+network 10.0.0.0
+
+end
+write memory
+```
+
+### C. Configure RIP on R2
+
+Click R2 → CLI.
+
+```cisco
+enable
+configure terminal
+
+router rip
+version 2
+no auto-summary
+
+network 192.168.3.0
+network 10.0.0.0
+
+end
+write memory
+```
+
+**RIPv2 is now configured on all three routers.**
+
+### Why do we enter network 10.0.0.0 on every router?
+
+All router-to-router links use addresses from the `10.0.0.0` major network.
+
+RIP needs to run on those interfaces so the routers can exchange their routing information.
+
+## 10. Verify RIP Configuration
+
+### Test 1: Check Routing Protocol
+
+On R0, enter:
+
+```cisco
+show ip protocols
+```
+
+You should see information indicating:
+
+- Routing protocol: RIP
+- Sending updates: version 2
+- Receiving updates: version 2
+- Networks: 192.168.1.0 and 10.0.0.0
+
+Repeat on R1 and R2.
+
+### Test 2: Check the Routing Table
+
+On R0:
+
+```cisco
+show ip route
+```
+
+Look for routes beginning with the letter `R`.
+
+Example:
+
+```text
+R 192.168.2.0/24
+R 192.168.3.0/24
+```
+
+**What does R mean?**
+
+`R` means the route was learned through RIP.
+
+R0 should dynamically learn:
+
+- `192.168.2.0/24` from R1.
+- `192.168.3.0/24` from R2.
+
+Similarly:
+
+| Router | Expected Remote LAN Routes |
+|---|---|
+| R0 | 192.168.2.0/24, 192.168.3.0/24 |
+| R1 | 192.168.1.0/24, 192.168.3.0/24 |
+| R2 | 192.168.1.0/24, 192.168.2.0/24 |
+
+RIP can take a little time to exchange routing updates. Wait briefly and check again.
+
+### Test 3: Check RIP Database Information
+
+Enter:
+
+```cisco
+show ip route rip
+```
+
+This displays the routes learned through RIP.
+
+## 11. Test Connectivity Using Ping
+
+Now we verify communication between different networks.
+
+### Test 1: PC0 to Its Gateway
+
+Open PC0 → Desktop → Command Prompt.
+
+```bash
+ping 192.168.1.1
+```
+
+**Expected:** Success.
+
+### Test 2: PC0 to PC1
+
+```bash
+ping 192.168.2.10
+```
+
+**Expected:** Success.
+
+Packet path:
+
+```text
+PC0 → SW0 → R0 → R1 → SW1 → PC1
+```
+
+### Test 3: PC0 to PC2
+
+```bash
+ping 192.168.3.10
+```
+
+**Expected:** Success.
+
+Packet path can be:
+
+```text
+PC0 → SW0 → R0 → R2 → SW2 → PC2
+```
+
+### Test 4: PC2 to PC0
+
+On PC2:
+
+```bash
+ping 192.168.1.10
+```
+
+**Expected:** Success.
+
+All three PCs should be able to communicate.
+
+## 12. Understand RIP Hop Count
+
+This is an important viva topic.
+
+Consider this topology:
+
+```text
+R0 -------- R1 -------- R2
+```
+
+Suppose R0 wants to reach the LAN behind R2.
+
+The path is:
+
+```text
+R0 → R1 → R2 → Destination LAN
+```
+
+The route has a hop count of 2 because the packet passes through two routers to reach that remote LAN.
+
+If there is also a direct connection:
+
+```text
+R0 → R2
+```
+
+That route has a hop count of 1.
+
+RIP generally chooses the route with the lower hop count.
+
+**Remember:**
+
+- 1 to 15 hops: Reachable.
+- 16 hops: Unreachable.
+
+## 13. Test Dynamic Routing by Disconnecting a Link
+
+Our routers form a triangle, so an alternative path exists.
+
+Let's test whether RIP can adapt when a link fails.
+
+1. Return to the Packet Tracer workspace.
+2. Delete the connection between R0 and R2.
+3. Wait for RIP to detect the failure and update routing information.
+4. Open PC0 → Command Prompt.
+5. Enter:
+
+```bash
+ping 192.168.3.10
+```
+
+The traffic should be able to use the alternate route:
+
+```text
+PC0 → R0 → R1 → R2 → PC2
+```
+
+There may be a temporary interruption because RIP must detect the failure and update its routes.
+
+After the test, reconnect R0 and R2.
+
+## 14. Important RIP Commands
+
+| Command | Purpose |
+|---|---|
+| `router rip` | Enables RIP configuration |
+| `version 2` | Enables RIPv2 |
+| `no auto-summary` | Disables automatic classful summarization |
+| `network 192.168.1.0` | Enables RIP on matching interfaces |
+| `show ip protocols` | Displays RIP configuration |
+| `show ip route` | Displays routing table |
+| `show ip route rip` | Displays RIP-learned routes |
+| `show ip interface brief` | Displays interface status |
+| `show running-config` | Displays current configuration |
+| `write memory` | Saves configuration |
+
+## 15. Common Errors and Solutions
+
+| Problem | Possible Reason | Solution |
+|---|---|---|
+| RIP routes not appearing | RIP not configured | Check `router rip` |
+| Remote PC ping fails | Missing network statement | Advertise the correct network |
+| Wrong RIP version | RIPv1 used instead of RIPv2 | Enter `version 2` |
+| Routes are not updated | Updates still converging | Wait and check again |
+| Router link is down | Cable or interface problem | Check cable and `no shutdown` |
+| Wrong routing table | Incorrect IP configuration | Verify interface addresses and masks |
+| Routes disappear after link failure | No alternative path or RIP has not converged | Check topology and wait |
+
+## 16. Viva Questions and Answers
+
+### Q1. What is RIP?
+
+RIP stands for Routing Information Protocol. It is a distance-vector dynamic routing protocol.
+
+### Q2. What is the full form of RIPv2?
+
+Routing Information Protocol Version 2.
+
+### Q3. What is the routing metric used by RIP?
+
+Hop count.
+
+### Q4. What is the maximum hop count supported by RIP?
+
+15 hops.
+
+### Q5. What does a hop count of 16 indicate?
+
+The destination network is unreachable.
+
+### Q6. What is the default RIP update interval?
+
+30 seconds.
+
+### Q7. What is the administrative distance of RIP?
+
+120.
+
+### Q8. What is the difference between RIPv1 and RIPv2?
+
+RIPv1 is classful and does not carry subnet masks in updates. RIPv2 is classless and supports subnet masks and VLSM.
+
+### Q9. What is a distance-vector routing protocol?
+
+It is a routing protocol in which routers share information about destination networks and their distances with neighboring routers.
+
+### Q10. What does no auto-summary do?
+
+It disables automatic classful network summarization.
+
+### Q11. What does the letter R represent in the routing table?
+
+It represents a route learned through RIP.
+
+### Q12. Does RIP use TCP or UDP?
+
+RIP uses UDP port 520.
+
+### Q13. Which multicast address is used by RIPv2?
+
+`224.0.0.9`
+
+### Q14. What is the difference between RIP and OSPF?
+
+RIP uses hop count and is a distance-vector protocol. OSPF is a link-state protocol that uses cost and the SPF algorithm.
+
+### Q15. What happens when a link fails?
+
+RIP updates its routing information and selects an alternative route if one is available. Convergence can take time.
+
+### Q16. Why is RIP unsuitable for very large networks?
+
+It has a maximum of 15 usable hops and generally converges more slowly than modern routing protocols.
+
+## 17. RIP vs OSPF: Important Comparison
+
+Since you are performing both experiments, understand this table.
+
+| Feature | RIP | OSPF |
+|---|---|---|
+| Full Form | Routing Information Protocol | Open Shortest Path First |
+| Type | Distance Vector | Link State |
+| Metric | Hop count | Cost |
+| Algorithm | Bellman-Ford-based distance-vector approach | Dijkstra SPF |
+| Maximum Hop Count | 15 | No RIP-style 15-hop limit |
+| Administrative Distance (Cisco) | 120 | 110 |
+| Updates | Periodic routing updates | Link-state advertisements and flooding |
+| OSPF Area | Not applicable | Uses areas such as Area 0 |
+| Complexity | Simpler | More complex |
+| Best Suited For | Small networks | Medium and large networks |
+
+## 18. Result
+
+Dynamic routing was successfully implemented using RIPv2 in Cisco Packet Tracer. Three routers were configured to exchange routing information, remote networks were learned dynamically, and communication between different networks was verified using the ping command.

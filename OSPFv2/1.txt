@@ -1,0 +1,764 @@
+# Experiment 8: Dynamic Routing Deployment via Single-Area OSPFv2
+
+We will configure Single-Area OSPFv2 in Cisco Packet Tracer, connect multiple routers, assign IP addresses, configure OSPF, and verify that devices in different networks can communicate.
+
+This experiment is different from the previous subnetting experiment:
+
+- **Subnetting:** Divides one network into smaller networks.
+- **Dynamic routing:** Allows routers to automatically learn routes to other networks.
+- **OSPF:** A dynamic routing protocol that allows routers to exchange routing information.
+
+**Cisco Packet Tracer Practical**
+
+## 1. Aim
+
+To deploy dynamic routing using the Single-Area OSPFv2 routing protocol in Cisco Packet Tracer and verify connectivity between different networks.
+
+## 2. Theory
+
+### What is routing?
+
+Routing is the process of selecting a path through which data packets travel from a source network to a destination network.
+
+Suppose we have three networks:
+
+- Network A: `192.168.1.0/24`
+- Network B: `192.168.2.0/24`
+- Network C: `192.168.3.0/24`
+
+If a PC in Network A wants to communicate with a PC in Network C, routers must know how to forward the packets.
+
+### What is dynamic routing?
+
+Dynamic routing allows routers to automatically learn and update routes using routing protocols.
+
+Instead of manually entering every route, routers exchange routing information with each other.
+
+Examples:
+
+1. RIP
+2. OSPF
+3. EIGRP
+4. IS-IS
+
+### What is OSPF?
+
+OSPF stands for **Open Shortest Path First**.
+
+It is a link-state dynamic routing protocol used to find the best path to a destination network.
+
+Important features:
+
+- Automatically learns network routes.
+- Uses the Shortest Path First (SPF) algorithm.
+- Supports large networks.
+- Uses cost as its routing metric.
+- Updates routing information when network topology changes.
+
+### What is OSPFv2?
+
+OSPFv2 is the version of OSPF used for IPv4 networks.
+
+OSPFv3 is primarily used for IPv6.
+
+### What is a single area?
+
+OSPF allows networks to be divided into different areas to organize routing.
+
+In this experiment, we use only one area:
+
+**Area 0**
+
+Area 0 is called the backbone area.
+
+All routers in our practical will participate in Area 0.
+
+## 3. Understand the Topology
+
+We will create a network with:
+
+- 3 routers
+- 3 switches
+- 3 PCs
+
+Each router connects to one local LAN and to the other routers.
+
+### Network Topology
+
+```text
+PC0                 PC1                 PC2
+ |                   |                   |
+SW0                 SW1                 SW2
+ |                   |                   |
+R0 ---------------- R1 ---------------- R2
+ \_____________________________________/
+```
+
+For a simpler and more reliable configuration, we will use a triangle between the routers:
+
+- R0 connects to R1.
+- R1 connects to R2.
+- R2 connects to R0.
+
+This provides multiple possible paths between routers.
+
+## 4. Components Required
+
+| Component | Quantity | Purpose |
+|---|---:|---|
+| Router 2911 | 3 | Performs routing |
+| Switch 2960 | 3 | Connects PCs to routers |
+| PC | 3 | End devices |
+| Copper Straight-Through | 3 | PC-to-switch and switch-to-router connections |
+| Copper Cross-Over | 3 | Router-to-router Ethernet connections |
+
+If your Packet Tracer router interfaces support automatic cable detection, a straight-through cable may also work between routers. We will use the conventional crossover cable for router-to-router Ethernet connections.
+
+## 5. IP Addressing Scheme
+
+Before connecting devices, understand the IP addresses we will assign.
+
+We need six different networks:
+
+- Three LAN networks.
+- Three router-to-router networks.
+
+### A. LAN Addressing
+
+| Device | Interface | IP Address | Subnet Mask |
+|---|---|---|---|
+| R0 | G0/0 | 192.168.1.1 | 255.255.255.0 |
+| PC0 | FastEthernet0 | 192.168.1.10 | 255.255.255.0 |
+| R1 | G0/0 | 192.168.2.1 | 255.255.255.0 |
+| PC1 | FastEthernet0 | 192.168.2.10 | 255.255.255.0 |
+| R2 | G0/0 | 192.168.3.1 | 255.255.255.0 |
+| PC2 | FastEthernet0 | 192.168.3.10 | 255.255.255.0 |
+
+### B. Router-to-Router Addressing
+
+We use `/30` networks for point-to-point connections.
+
+A `/30` network has four addresses, normally two usable host addresses.
+
+| Connection | Router Interface | IP Address |
+|---|---|---|
+| R0 ↔ R1 | R0 G0/1 | 10.0.0.1/30 |
+| R0 ↔ R1 | R1 G0/1 | 10.0.0.2/30 |
+| R1 ↔ R2 | R1 G0/2 | 10.0.0.5/30 |
+| R1 ↔ R2 | R2 G0/1 | 10.0.0.6/30 |
+| R2 ↔ R0 | R2 G0/2 | 10.0.0.9/30 |
+| R2 ↔ R0 | R0 G0/2 | 10.0.0.10/30 |
+
+Subnet mask for all router-to-router connections:
+
+```text
+255.255.255.252
+```
+
+### C. Default Gateways for PCs
+
+| PC | IP Address | Default Gateway |
+|---|---|---|
+| PC0 | 192.168.1.10 | 192.168.1.1 |
+| PC1 | 192.168.2.10 | 192.168.2.1 |
+| PC2 | 192.168.3.10 | 192.168.3.1 |
+
+## 6. Implement the Topology in Cisco Packet Tracer
+
+### Step 1: Open Packet Tracer
+
+1. Open Cisco Packet Tracer.
+2. Click **File → New**.
+3. You will see a blank workspace.
+
+### Step 2: Add Three Routers
+
+1. Click **Network Devices**.
+2. Select **Routers**.
+3. Choose **2911**.
+4. Drag three routers into the workspace.
+5. Arrange them in a triangle.
+
+Rename them for easy identification:
+
+- Router0 → R0
+- Router1 → R1
+- Router2 → R2
+
+To rename, click the router and edit its Display Name in the Config tab, or use the device's displayed name if you prefer.
+
+### Step 3: Add Three Switches
+
+1. Click **Network Devices**.
+2. Select **Switches**.
+3. Choose **2960**.
+4. Drag three switches into the workspace.
+5. Place one below each router.
+
+### Step 4: Add Three PCs
+
+1. Click **End Devices**.
+2. Select **PC**.
+3. Drag three PCs into the workspace.
+4. Place one below each switch.
+
+Your topology should look like this:
+
+```text
+PC0             PC1             PC2
+ |               |               |
+SW0             SW1             SW2
+ |               |               |
+ R0 ------------ R1
+  \               |
+   \              |
+    --------------R2
+```
+
+The three routers must form a triangle, with each router also connected to its own switch and PC.
+
+### Step 5: Connect PCs to Switches and Switches to Routers
+
+Select **Connections → Copper Straight-Through**.
+
+Connect:
+
+| From | To |
+|---|---|
+| PC0 FastEthernet0 | SW0 Fa0/1 |
+| SW0 Fa0/2 | R0 G0/0 |
+| PC1 FastEthernet0 | SW1 Fa0/1 |
+| SW1 Fa0/2 | R1 G0/0 |
+| PC2 FastEthernet0 | SW2 Fa0/1 |
+| SW2 Fa0/2 | R2 G0/0 |
+
+### Step 6: Connect the Three Routers
+
+Select **Connections → Copper Cross-Over**.
+
+Connect:
+
+| From | To |
+|---|---|
+| R0 G0/1 | R1 G0/1 |
+| R1 G0/2 | R2 G0/1 |
+| R2 G0/2 | R0 G0/2 |
+
+Check that the three router-to-router links form a triangle.
+
+## 7. Configure the PCs
+
+We need to assign IP addresses to all three PCs.
+
+### Configure PC0
+
+1. Click PC0.
+2. Open **Desktop**.
+3. Select **IP Configuration**.
+4. Select **Static**.
+5. Enter:
+
+| Field | Value |
+|---|---|
+| IP Address | 192.168.1.10 |
+| Subnet Mask | 255.255.255.0 |
+| Default Gateway | 192.168.1.1 |
+
+### Configure PC1
+
+| Field | Value |
+|---|---|
+| IP Address | 192.168.2.10 |
+| Subnet Mask | 255.255.255.0 |
+| Default Gateway | 192.168.2.1 |
+
+### Configure PC2
+
+| Field | Value |
+|---|---|
+| IP Address | 192.168.3.10 |
+| Subnet Mask | 255.255.255.0 |
+| Default Gateway | 192.168.3.1 |
+
+### Why do we assign default gateways?
+
+Because a PC needs to send packets to its router when the destination is outside its local network.
+
+## 8. Configure Router Interfaces
+
+Now we assign IP addresses to all router interfaces.
+
+Click each router → **CLI**.
+
+If the initial configuration dialog appears, type `no` and press Enter.
+
+### A. Configure R0
+
+Enter:
+
+```cisco
+enable
+configure terminal
+
+interface gigabitEthernet 0/0
+ip address 192.168.1.1 255.255.255.0
+no shutdown
+exit
+
+interface gigabitEthernet 0/1
+ip address 10.0.0.1 255.255.255.252
+no shutdown
+exit
+
+interface gigabitEthernet 0/2
+ip address 10.0.0.10 255.255.255.252
+no shutdown
+exit
+
+end
+write memory
+```
+
+What did we configure?
+
+| Interface | IP Address | Connected To |
+|---|---|---|
+| G0/0 | 192.168.1.1 | SW0 |
+| G0/1 | 10.0.0.1 | R1 |
+| G0/2 | 10.0.0.10 | R2 |
+
+### B. Configure R1
+
+Click R1 → CLI.
+
+```cisco
+enable
+configure terminal
+
+interface gigabitEthernet 0/0
+ip address 192.168.2.1 255.255.255.0
+no shutdown
+exit
+
+interface gigabitEthernet 0/1
+ip address 10.0.0.2 255.255.255.252
+no shutdown
+exit
+
+interface gigabitEthernet 0/2
+ip address 10.0.0.5 255.255.255.252
+no shutdown
+exit
+
+end
+write memory
+```
+
+### C. Configure R2
+
+Click R2 → CLI.
+
+```cisco
+enable
+configure terminal
+
+interface gigabitEthernet 0/0
+ip address 192.168.3.1 255.255.255.0
+no shutdown
+exit
+
+interface gigabitEthernet 0/1
+ip address 10.0.0.6 255.255.255.252
+no shutdown
+exit
+
+interface gigabitEthernet 0/2
+ip address 10.0.0.9 255.255.255.252
+no shutdown
+exit
+
+end
+write memory
+```
+
+### Verify Interfaces
+
+On each router, enter:
+
+```cisco
+show ip interface brief
+```
+
+All six configured interfaces across the three routers should show:
+
+- Status: up
+- Protocol: up
+
+If an interface is down, check the cable, interface name and `no shutdown` command.
+
+## 9. Configure Single-Area OSPFv2
+
+This is the main part of the experiment.
+
+We will enable OSPF on all three routers and advertise their connected networks in Area 0.
+
+### First Understand These Commands
+
+| Command | Meaning |
+|---|---|
+| `router ospf 1` | Starts OSPF process 1 |
+| `network` | Specifies networks that should participate in OSPF |
+| `0.0.0.255` | Wildcard mask for a /24 network |
+| `0.0.0.3` | Wildcard mask for a /30 network |
+| `area 0` | Places the network in OSPF Area 0 |
+
+### What is a wildcard mask?
+
+A wildcard mask is the inverse of a subnet mask.
+
+For example:
+
+**Subnet mask:**
+
+```text
+255.255.255.0
+```
+
+**Wildcard mask:**
+
+```text
+0.0.0.255
+```
+
+And:
+
+**Subnet mask:**
+
+```text
+255.255.255.252
+```
+
+**Wildcard mask:**
+
+```text
+0.0.0.3
+```
+
+### A. Configure OSPF on R0
+
+Click R0 → CLI.
+
+```cisco
+enable
+configure terminal
+
+router ospf 1
+
+network 192.168.1.0 0.0.0.255 area 0
+network 10.0.0.0 0.0.0.3 area 0
+network 10.0.0.8 0.0.0.3 area 0
+
+end
+write memory
+```
+
+**Explanation:**
+
+- `router ospf 1` starts the OSPF routing process.
+- First network command advertises the LAN connected to R0.
+- Second command enables OSPF on the R0-R1 link.
+- Third command enables OSPF on the R0-R2 link.
+- All networks are placed in Area 0.
+
+### B. Configure OSPF on R1
+
+Click R1 → CLI.
+
+```cisco
+enable
+configure terminal
+
+router ospf 1
+
+network 192.168.2.0 0.0.0.255 area 0
+network 10.0.0.0 0.0.0.3 area 0
+network 10.0.0.4 0.0.0.3 area 0
+
+end
+write memory
+```
+
+### C. Configure OSPF on R2
+
+Click R2 → CLI.
+
+```cisco
+enable
+configure terminal
+
+router ospf 1
+
+network 192.168.3.0 0.0.0.255 area 0
+network 10.0.0.4 0.0.0.3 area 0
+network 10.0.0.8 0.0.0.3 area 0
+
+end
+write memory
+```
+
+**OSPF is now configured on all three routers.**
+
+## 10. Verify OSPF Neighbors
+
+After configuring OSPF, routers should discover their neighboring routers.
+
+On R0, enter:
+
+```cisco
+show ip ospf neighbor
+```
+
+**Expected result:** R0 should discover R1 and R2 as neighbors.
+
+On R1, it should discover R0 and R2.
+
+On R2, it should discover R0 and R1.
+
+The neighbor state should normally reach **FULL**.
+
+### What does FULL mean?
+
+It means the routers have successfully established their OSPF adjacency and synchronized their link-state databases.
+
+If the neighbor table is empty:
+
+- Check whether the interfaces are up.
+- Check the router-to-router IP addresses.
+- Check that both ends use the same subnet.
+- Check that both routers are configured for Area 0.
+
+## 11. Verify the Routing Table
+
+On R0, enter:
+
+```cisco
+show ip route
+```
+
+Look for entries marked with the letter `O`.
+
+Example:
+
+```text
+O 192.168.2.0/24
+O 192.168.3.0/24
+```
+
+### What does O mean?
+
+`O` indicates that the route was learned through OSPF.
+
+R0 should learn the LAN networks of R1 and R2 dynamically.
+
+Similarly:
+
+- R1 should learn 192.168.1.0/24 and 192.168.3.0/24.
+- R2 should learn 192.168.1.0/24 and 192.168.2.0/24.
+
+You can also use:
+
+```cisco
+show ip protocols
+```
+
+This displays information about the active routing protocol.
+
+## 12. Test Connectivity Using Ping
+
+Now we test whether all PCs can communicate.
+
+### Test 1: PC0 to Its Own Gateway
+
+Open PC0 → Desktop → Command Prompt.
+
+```bash
+ping 192.168.1.1
+```
+
+**Expected:** Success.
+
+### Test 2: PC0 to PC1
+
+```bash
+ping 192.168.2.10
+```
+
+**Expected:** Success.
+
+The packet travels from R0 to R1.
+
+### Test 3: PC0 to PC2
+
+```bash
+ping 192.168.3.10
+```
+
+**Expected:** Success.
+
+The packet can travel through R0 to R2. Depending on OSPF cost and the topology, the selected path will be determined by the shortest-path calculation.
+
+### Test 4: PC2 to PC0
+
+On PC2:
+
+```bash
+ping 192.168.1.10
+```
+
+**Expected:** Success.
+
+All three PCs should communicate successfully.
+
+## 13. Understand OSPF Path Selection
+
+This is particularly important because our routers form a triangle.
+
+Suppose PC0 wants to send a packet to PC2.
+
+Two possible paths exist:
+
+1. R0 → R2
+2. R0 → R1 → R2
+
+OSPF calculates the cost of each path and selects the path with the lowest total cost.
+
+By default, Cisco OSPF calculates interface cost using bandwidth.
+
+You can inspect the selected route on R0:
+
+```cisco
+show ip route 192.168.3.0
+```
+
+You can also inspect the OSPF database:
+
+```cisco
+show ip ospf database
+```
+
+Do not assume the route will always use the direct link. The actual selection depends on configured interface costs.
+
+## 14. Test Dynamic Routing by Disconnecting a Link
+
+This is a useful demonstration of why dynamic routing is needed.
+
+1. Switch to the Packet Tracer workspace.
+2. Delete the connection between R0 and R2.
+3. Wait for OSPF to detect the failure and recalculate routes.
+4. From PC0, run:
+
+```bash
+ping 192.168.3.10
+```
+
+The communication should recover using the alternative path:
+
+```text
+PC0 → R0 → R1 → R2 → PC2
+```
+
+There may be a brief interruption while OSPF converges.
+
+Restore the deleted link afterward.
+
+## 15. Important OSPF Commands
+
+| Command | Purpose |
+|---|---|
+| `router ospf 1` | Starts OSPF |
+| `network ... area 0` | Advertises a network and enables OSPF on matching interfaces |
+| `show ip ospf neighbor` | Displays OSPF neighbors |
+| `show ip route` | Displays routing table |
+| `show ip protocols` | Displays routing protocol information |
+| `show ip ospf database` | Displays OSPF link-state database |
+| `show ip interface brief` | Displays interface status |
+| `show running-config` | Displays current configuration |
+| `write memory` | Saves configuration |
+
+## 16. Common Errors and Solutions
+
+| Problem | Possible Reason | Solution |
+|---|---|---|
+| Neighbor not discovered | Interface down | Use `no shutdown` |
+| Neighbor not discovered | Wrong IP or subnet mask | Check both ends of the link |
+| Neighbor not discovered | Different OSPF areas | Configure Area 0 on both ends |
+| Remote PC cannot ping | Missing OSPF network statement | Add the correct network command |
+| OSPF route missing | OSPF not enabled on the relevant interface | Check network statements |
+| Router link red | Wrong port or cable | Verify connections |
+| Ping fails initially | ARP or OSPF convergence | Wait and retry |
+
+## 17. Viva Questions and Answers
+
+### Q1. What is OSPF?
+
+OSPF is a dynamic link-state routing protocol used to find the shortest path between networks.
+
+### Q2. What is the full form of OSPF?
+
+Open Shortest Path First.
+
+### Q3. What is OSPFv2?
+
+It is the version of OSPF used for IPv4 routing.
+
+### Q4. What is a single-area OSPF network?
+
+It is an OSPF network in which all participating routers belong to one area.
+
+### Q5. What is Area 0?
+
+Area 0 is the backbone area of OSPF.
+
+### Q6. Which algorithm does OSPF use?
+
+Dijkstra's Shortest Path First algorithm.
+
+### Q7. What is a link-state routing protocol?
+
+It is a routing protocol in which routers exchange information about network links and use it to build a topology database.
+
+### Q8. What is an OSPF neighbor?
+
+An OSPF neighbor is another router with which a router discovers and exchanges OSPF information.
+
+### Q9. What does FULL state mean?
+
+The routers have completed adjacency formation and synchronized their link-state databases.
+
+### Q10. What is the OSPF metric?
+
+OSPF uses cost to select the best route.
+
+### Q11. What is a wildcard mask?
+
+It is the inverse of a subnet mask and is used in Cisco OSPF network statements to identify matching addresses.
+
+### Q12. What does router ospf 1 mean?
+
+It starts the OSPF routing process with local process ID 1.
+
+### Q13. What does the letter O indicate in the routing table?
+
+It indicates a route learned through OSPF.
+
+### Q14. What is the difference between static and dynamic routing?
+
+Static routes are manually configured, while dynamic routing protocols automatically learn and update routes.
+
+### Q15. What happens if a router link fails?
+
+OSPF detects the topology change, recalculates routes and selects an available alternative path if one exists.
+
+## 18. Result
+
+Single-Area OSPFv2 was successfully configured in Cisco Packet Tracer using three routers in Area 0. OSPF neighbor relationships were established, dynamic routes were learned, and communication between different networks was verified using the ping command.
